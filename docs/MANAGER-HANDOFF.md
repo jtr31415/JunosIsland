@@ -1,5 +1,63 @@
 # Manager handoff
 
+> ## 🏰 10 AUGUST 2026 — SPECIAL ITEMS ARE BUILT, LOCAL ONLY, UNSEEN
+>
+> `8caf8a6` and `2e4cf94`. **Not pushed** — Joe: *"local only dont push to
+> game"* — so `origin` is one feature behind and nothing has reached Juno.
+>
+> Joe's spec is quoted verbatim at the top of `src/island/special.ts`, with the
+> five answers that settled it. Six gates green: tsc, **143 files / 6876 tests**,
+> build, parity identical, smoke, channel.
+>
+> ### To see it at all
+>
+> The shipped cadence gives the first at **15 rewards** (~99 completed
+> pages-or-sums), so a fresh island shows nothing. `balance.dev.json` overrides
+> it to `{first: 2, every: 2}` — run `npm run dev` with the dev-balance flag on
+> and the first arrives inside a minute.
+>
+> ### Two things that are Joe's, not an agent's
+>
+> 1. **Brief §17 says "at most two built structures in the entire line — this is
+>    a dream, not a civilisation", and the ladder has nine.** He specified castle
+>    and houses twice and he owns the brief, so it is built to what he asked for
+>    — but §17 has not been amended, and rewording a brief to match what is being
+>    built is the thing HANDOFF §2 rule 3 names as rationalising. Either §17's cap
+>    moves or `SPECIALS` shrinks.
+> 2. **"Only on land" is read as GRASS, not rock.** He excluded mountain tiles
+>    when specifying and collapsed the exclusions when answering; `isLand()`
+>    counts rock as land deliberately, and a rock hex grows a mountain at native
+>    size that covers its own tile. One line in `canSiteSpecial` if he rules the
+>    other way.
+>
+> ### What is NOT built, and should not be assumed
+>
+> - **The groves.** `grove-blossom`, `-amber`, `-violet`, `-frost` are on the
+>   ladder and `specials.ts` skips anything whose `kind` is not `building`, with
+>   a test pinning that it does not try to fetch `special/blossom.gltf`. The
+>   route is measured and cheap: a forest tree has ONE material and ONE shared
+>   `forest_texture.png` with no `baseColorFactor` — structurally identical to
+>   the pet atlas — so the accepted per-set recolour applies almost directly.
+>   Both pet-texture traps apply verbatim: assign the material AFTER cloning, and
+>   cache-and-detach rather than dispose.
+> - **The hint page.** Joe asked to *"hint at whats coming in the future"*. What
+>   ships is the next rung NAMED in the siting panel. The real version is a page
+>   of silhouettes she can visit — which is what the brief means by progress
+>   being a place rather than a HUD — and `upcomingSpecials()` already returns the
+>   whole ladder ahead for it.
+> - **No glow.** Eligible hexes do not light up; `siteableFor()` computes them and
+>   nothing draws them. `createSocketField` is the pattern to copy.
+> - **No ceremony.** A special arriving is a panel appearing, not a moment.
+>
+> ### The one thing to know before touching it
+>
+> **`Flow` gained exactly one field.** How many she is owed is derived from her
+> reward count and which comes next from how many she has sited — there is no
+> grant counter and there must not be one. That is what makes §19 hold by
+> construction and what makes a pre-feature save read as "owed everything she has
+> paid for" rather than needing a migration. If you find yourself adding
+> `specialsGiven` or `pendingSpecial`, read the header of `special.ts` first.
+
 > ## ✅ STATE AT HANDOVER — measured 10 August 2026, not recalled
 >
 > Every number below was run against the tree the moment this was written. If
