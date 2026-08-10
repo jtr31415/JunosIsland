@@ -57,6 +57,9 @@ import { createLighting, flattenImported } from '../../../src/island/lighting'
 import type { LightingPreset } from '../../../src/island/lighting'
 import meadowDay from '../../../src/island/lighting/presets/meadow-day.json'
 import { createPropField } from '../../../src/island/world/props'
+import { createSpecialField } from '../../../src/island/world/specials'
+import { NATIVE_HEX_SIZE } from '../../../src/island/world/mountains'
+import { SPECIALS } from '../../../src/island/special'
 import { loadTileModels } from '../../../src/island/world/tiles'
 import type { RenderKind, Season } from '../../../src/island/world/tiles'
 import { createSetAtlas } from '../../../src/island/variants/atlas'
@@ -251,6 +254,40 @@ async function loadTile(id: string, season: Season): Promise<THREE.Object3D> {
 }
 
 const loadProp = (id: string, grey: boolean): Promise<THREE.Object3D> => props.load(id, grey)
+
+/**
+ * A special item, through the GAME'S OWN field rather than a loader of this
+ * page's own.
+ *
+ * The point of this page is that an ID it shows is an ID the game deals and a
+ * colour it shows is the colour under the island's own rig. A second loader
+ * here would be a second opinion — and the specific thing it would get wrong is
+ * the texture: these buildings declare `hexagons_medieval.png` beside
+ * themselves and `specials.ts` deliberately does NOT swap in the seasonal atlas
+ * the tiles use, because a roof's colour is baked into which region of that
+ * atlas it samples. A viewer that reached for `sharedAtlas()` because that is
+ * what props do would repaint every roof and Joe would be approving a colour the
+ * game never shows.
+ *
+ * SIZED AS THE GAME SIZES IT, too. `createSpecialField` runs `capInto` against
+ * the hex, so what stands on the turntable is scaled exactly as it will be on
+ * her island — which is the whole question for the castle, the one model in the
+ * pack big enough to be cut down.
+ */
+async function loadSpecial(model: string): Promise<THREE.Object3D> {
+  const entry = SPECIALS.find(s => s.model === model)
+  if (!entry) throw new Error(`no special deals ${model}`)
+  const field = createSpecialField()
+  await field.sync(
+    [{ at: { q: 0, r: 0 }, id: entry.id }],
+    NATIVE_HEX_SIZE,
+    { heightAt: () => 0, groundAt: () => 'green' },
+  )
+  const obj = field.group.children.find(c => c.name === model)
+  /* A blob shadow rides in the same group and is not the model. */
+  if (!obj) throw new Error(`${model} did not arrive`)
+  return obj
+}
 
 /* --------------------------------------------------- the side-by-side --- */
 
@@ -1190,6 +1227,7 @@ function build(id: string): Promise<THREE.Object3D> {
   if (gallery === 'assembled') return loadAssembled(id)
   if (gallery === 'species') return loadPet(id, $<HTMLSelectElement>('#setSelect').value)
   if (gallery === 'tiles') return loadTile(id, $<HTMLSelectElement>('#seasonSelect').value as Season)
+  if (gallery === 'special') return loadSpecial(id)
   return loadProp(id, $<HTMLInputElement>('#greyToggle').checked)
 }
 

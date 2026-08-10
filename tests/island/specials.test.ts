@@ -54,7 +54,20 @@ vi.mock('three/examples/jsm/loaders/GLTFLoader.js', async () => {
       const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial())
       mesh.position.y = h / 2
       const scene = new T.Group()
-      scene.name = name
+      /*
+       * NAMED `Scene`, AS THE REAL LOADER DOES — and this line is the whole
+       * reason the fix it guards exists.
+       *
+       * The stub used to set this to the file's basename, which the real
+       * GLTFLoader never does: a glTF scene carries whatever the exporter
+       * called it, and KayKit's is `Scene`. Every assertion below of the form
+       * "find the child called `building_castle_blue`" therefore passed against
+       * a fact the stub had invented, and the models did not appear at all the
+       * first time a browser was pointed at them. `specials.ts` now names the
+       * object itself; this stub is deliberately unhelpful so that if it ever
+       * stops doing so, these tests go red instead of the workbench.
+       */
+      scene.name = 'Scene'
       scene.add(mesh)
       return { scene }
     }

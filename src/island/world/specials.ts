@@ -141,6 +141,21 @@ export function createSpecialField(base = ''): SpecialField {
     if (hit) return hit.clone(true)
     const gltf = await loader.loadAsync(`${base}special/${name}.gltf`)
     flattenImported(gltf.scene)
+    /*
+     * NAMED HERE, because the file does not name itself usefully and NOTHING
+     * MUST DEPEND ON WHAT THE EXPORTER WROTE. KayKit's scenes come through as
+     * whatever Blender called them, so anything looking this object up by its
+     * basename — `?debug`'s `__world.dump()`, the workbench's viewer, a future
+     * teardown — finds nothing.
+     *
+     * This was a real bug and it is worth recording how it hid: the loader is
+     * stubbed in the tests, the stub set `scene.name` to the basename, and so
+     * every assertion of the form `children.find(c => c.name === model)` passed
+     * against a fact the stub invented. The viewer put it on a turntable, said
+     * "did not arrive", and that was the first time the real loader had ever
+     * been asked. HANDOFF §5, fourth entry, almost verbatim.
+     */
+    gltf.scene.name = name
     cache.set(name, gltf.scene)
     return gltf.scene.clone(true)
   }

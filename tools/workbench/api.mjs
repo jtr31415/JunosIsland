@@ -60,6 +60,7 @@ const ASSET_DIRS = {
   props: 'src/island/public/props',
   forest: 'src/island/public/forest',
   tiles: 'src/island/public/tiles',
+  special: 'src/island/public/special',
 }
 
 const json = (res, code, body) => {

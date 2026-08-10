@@ -22,6 +22,7 @@ import {
 } from '../../../src/island/world/props'
 import { INCREMENTS, PALETTE } from '../../../src/island/world/increments'
 import { TILE_URL } from '../../../src/island/world/tiles'
+import { SPECIALS } from '../../../src/island/special'
 
 /**
  * Every gallery the viewer's chrome can switch to, and the LIST IS THE UNION.
@@ -52,9 +53,9 @@ import { TILE_URL } from '../../../src/island/world/tiles'
  * for that sign-off to unblock. `primitives.ts` and `joe/primitives-audit.json`
  * stay on disk — the reasoning in them is worth keeping — but no tab reaches them.
  */
-export const GALLERIES = ['assembled', 'anatomy', 'species', 'tiles', 'props'] as const
+export const GALLERIES = ['assembled', 'anatomy', 'species', 'tiles', 'props', 'special'] as const
 export type Gallery = typeof GALLERIES[number]
-export type Pack = 'pets' | 'props' | 'forest' | 'tiles'
+export type Pack = 'pets' | 'props' | 'forest' | 'tiles' | 'special'
 
 export interface Entry {
   /** The exact string the code passes to a loader. Nothing else is an ID. */
@@ -131,6 +132,7 @@ export const packsFor = (gallery: Gallery): readonly Pack[] => {
     case 'species': return ['pets']
     case 'tiles': return ['tiles']
     case 'props': return ['props', 'forest']
+    case 'special': return ['special']
     case 'anatomy': return []
     case 'assembled': return []
   }
@@ -210,6 +212,36 @@ export function buildCatalogue(): Entry[] {
       add(m, id, 'props', 'tile features', `PALETTE.${type}[${i}] · ${INCREMENTS[(i % 8) + 1]}`)
     })
   }
+
+  /*
+   * The special items she is given and sites herself (`src/island/special.ts`).
+   *
+   * KEYED BY THE MODEL NAME, not by the special's id, because this file's own
+   * rule is that an entry's `id` is *"the exact string the code passes to a
+   * loader"* — and `specials.ts` fetches `special/${spec.model}.gltf`. Listing
+   * `castle` here would put a name in the drift report that no loader has ever
+   * seen and would report `building_castle_blue.gltf` as a file nobody uses.
+   *
+   * The groves are deliberately absent: they are a tree RETINT rather than a
+   * model, so they have no file for this gallery to show or for the drift
+   * report to look for. The trees they will recolour are already listed by the
+   * props gallery, which owns that pack.
+   *
+   * `used` carries the ladder position, because that is the fact Joe is
+   * actually deciding on when he looks at one: not "is this a nice windmill"
+   * but "is this the right thing to be given seventh".
+   */
+  SPECIALS.forEach((s, i) => {
+    if (s.kind !== 'building') return
+    m.set(s.model, {
+      id: s.model,
+      gallery: 'special',
+      group: 'special items',
+      pack: 'special',
+      file: fileOf(s.model, 'special'),
+      used: [`SPECIALS[${i}] · ${s.label}`],
+    })
+  })
 
   return [...m.values()]
 }
