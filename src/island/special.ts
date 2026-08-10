@@ -152,15 +152,16 @@ export interface Special {
  * >>> two numbers in `balance.json`. See `docs/BACKLOG.md` for the measured
  * >>> item counts behind that sentence.
  *
- * >>> ONE CONFLICT IS FLAGGED AND UNRESOLVED, and it is Joe's. Brief §17 also
- * >>> says *"at most two built structures in the entire line (below) — this is
- * >>> a dream, not a civilisation"*. This ladder has nine. Joe specified castle
- * >>> AND houses AND "etc" twice, and he owns the brief, so the ladder is built
- * >>> to what he asked for — but the sentence in §17 has not been amended and
- * >>> the last time this project reworded a brief to match what it was building
- * >>> that got named, correctly, as rationalising rather than engineering
- * >>> (`docs/HANDOFF.md` §2, rule 3). Either §17's cap moves or this list
- * >>> shrinks; it should not be left disagreeing with itself.
+ * **THE TWO-STRUCTURE CAP IS GONE, and it was struck rather than outgrown.**
+ * Brief §17 used to say *"at most two built structures in the entire line — this
+ * is a dream, not a civilisation"*, and this ladder has nine. That conflict sat
+ * flagged here, unresolved, for as long as it took to ask: rewording a brief to
+ * match what is being built is named in `docs/HANDOFF.md` §2 as rationalising
+ * rather than engineering, so the sentence was left standing and disagreeing
+ * until its owner ruled. Joe, 10 August: *"override the earlier thing about at
+ * most 2 buildings."* §17 now carries the amendment with his words in it.
+ *
+ * The NON-MILITARY law above is untouched by that ruling and still binds.
  */
 export const SPECIALS: readonly Special[] = [
   { id: 'magic-tree', label: 'the Singing Tree', kind: 'tree', model: 'Tree_4_C_Color1' },

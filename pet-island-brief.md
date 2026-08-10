@@ -319,12 +319,33 @@ verb unlocks over time (new tile types, decorations, pet interactions,
 
 Rare rewards on weekly-to-multi-week horizons. **Laws of the strand:** strictly
 non-military — no weapons, cannon, catapults, fortification walls or soldier
-props from any pack, ever; at most two built structures in the entire line
-(below) — this is a dream, not a civilisation; ~95% of wonders are mystic
+props from any pack, ever; ~95% of wonders are mystic
 props, living nature and creatures. **Colours are CC's call**: funky,
 saturated, mystical, chosen under the lighting presets via the retint
 pipeline and vetoed from the preview page — this brief deliberately specifies
 no palettes.
+
+> **AMENDED 10 August 2026 — the two-structure cap is lifted.** This law used to
+> read *"at most two built structures in the entire line (below) — this is a
+> dream, not a civilisation"*. Joe struck it: *"override the earlier thing about
+> at most 2 buildings."*
+>
+> It was raised with him rather than quietly outgrown, because the special-items
+> ladder he specified on the same day contains nine buildings and the rule said
+> two. Amending a brief to match what is being built is named in
+> `docs/HANDOFF.md` §2 as rationalising rather than engineering — so the change
+> is recorded here as a ruling with his words attached, on the precedent of §3's
+> shadow-map amendment.
+>
+> **The non-military law is UNTOUCHED and is not part of this ruling.** It still
+> bars every weapon, cannon, catapult, fortification wall and soldier prop from
+> any pack, and `tests/island/special.test.ts` holds five of them out of the
+> ladder by name. What Joe lifted is a limit on how many ordinary buildings the
+> island may accumulate, not the character of them.
+>
+> The sentiment the cap protected is worth keeping in mind even without the
+> number: this is a dream rather than a civilisation, so a windmill and a
+> wishing well belong here in a way a high street does not.
 
 ### The mystic wonders (props, particles, retints)
 - **Ancient Stone Ring** — weathered spire circle, faintly glowing carvings;
@@ -349,7 +370,12 @@ no palettes.
 - **Enchantment ladders** as previously specced (blossom grove I–III,
   glowing cove), plus crystal/aurora ladders when ice arrives.
 
-### The two permitted structures
+### The structures of the wonder line
+*Titled "the two permitted structures" until 10 August 2026; the cap above was
+lifted that day and these two remain the ones the WONDER line itself owns. The
+special-items ladder (`src/island/special.ts`) is a separate strand and carries
+its own buildings.*
+
 - **Little Harbour** — pier + sail ship (de-flagged, neutral); the daily
   visitor thereafter visibly arrives by boat.
 - **The Castle** — fairy-tale finale and the venue golden ceremonies relocate

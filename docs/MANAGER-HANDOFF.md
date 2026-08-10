@@ -16,19 +16,26 @@
 > it to `{first: 2, every: 2}` — run `npm run dev` with the dev-balance flag on
 > and the first arrives inside a minute.
 >
-> ### Two things that are Joe's, not an agent's
+> ### Rulings Joe has since given on this work
 >
-> 1. **Brief §17 says "at most two built structures in the entire line — this is
->    a dream, not a civilisation", and the ladder has nine.** He specified castle
->    and houses twice and he owns the brief, so it is built to what he asked for
->    — but §17 has not been amended, and rewording a brief to match what is being
->    built is the thing HANDOFF §2 rule 3 names as rationalising. Either §17's cap
->    moves or `SPECIALS` shrinks.
-> 2. **"Only on land" is read as GRASS, not rock.** He excluded mountain tiles
->    when specifying and collapsed the exclusions when answering; `isLand()`
->    counts rock as land deliberately, and a rock hex grows a mountain at native
->    size that covers its own tile. One line in `canSiteSpecial` if he rules the
->    other way.
+> 1. **The two-structure cap in brief §17 is STRUCK.** *"override the earlier
+>    thing about at most 2 buildings."* §17 carries the amendment with his words
+>    in it, and "the two permitted structures" is retitled. **The non-military law
+>    is untouched and still binds** — five pack buildings are held out of the
+>    ladder by name in `special.test.ts`. The cap was left standing and visibly
+>    disagreeing with the code until he ruled, rather than reworded to fit, which
+>    is HANDOFF §2 rule 3 working as intended.
+> 2. **The church is back, as the Bellfry.** He looked at the cross himself:
+>    *"its not contentious."* The shrine is renamed the Candle Stones because the
+>    model is standing stones and candles, which is what he asked for.
+>
+> ### Still Joe's, not an agent's
+>
+> - **"Only on land" is read as GRASS, not rock.** He excluded mountain tiles
+>   when specifying and collapsed the exclusions when answering; `isLand()`
+>   counts rock as land deliberately, and a rock hex grows a mountain at native
+>   size that covers its own tile. One line in `canSiteSpecial` if he rules the
+>   other way.
 >
 > ### What is NOT built, and should not be assumed
 >
