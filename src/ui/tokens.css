@@ -265,6 +265,51 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
  * The chosen one is ringed rather than merely brightened, because a ring reads
  * at a glance on a tablet held at arm's length and a brightness change does not.
  */
+/*
+ * THE GIFT PANEL LETS TAPS THROUGH, and this is the one rule that makes the
+ * feature reachable at all.
+ *
+ * Every other overlay in the game CATCHES taps on purpose — a challenge is work
+ * in progress and the backdrop swallowing a stray touch is what stops the
+ * camera spinning under a live round. This panel is the opposite: it says "tap
+ * where it should go", so the island underneath it has to be tappable or the
+ * instruction is a lie. Built as a normal overlay it was exactly that — a tap
+ * on a tile hit the backdrop, paused the siting, and the special could never be
+ * placed at all. Seen in the browser; no test could have caught it, because
+ * every test drives `handleWorldTap` directly and never has to get past a
+ * div.
+ *
+ * So the box is transparent to pointers and only the card takes them. It also
+ * sits at the BOTTOM rather than centred, because a card in the middle of the
+ * screen is a card over the hex she is being asked to choose.
+ */
+/*
+ * WRITTEN AT THIS SPECIFICITY ON PURPOSE. `.overlay:not(.hide)` scores (0,2,0)
+ * and sets `pointer-events: auto`; a plain `.gift-overlay` scores (0,1,0) and
+ * loses to it, so the first version of this rule did nothing at all and the
+ * panel went on eating every tap meant for the island. Matching `.overlay` and
+ * the modifier together beats it honestly, without `!important`.
+ */
+.overlay.gift-overlay:not(.hide) {
+  pointer-events: none;
+  align-items: end;
+  padding-bottom: 4vh;
+}
+
+.overlay.gift-overlay > * { pointer-events: auto; }
+
+/* Quiet, and small: putting the gift away is a real option but never the
+   obvious one, because the obvious one is placing it. */
+.gift-later {
+  flex-basis: 100%;
+  justify-self: center;
+  font-size: clamp(.75rem, 2.1vmin, 1rem);
+  opacity: .6;
+  padding: .2rem .7rem;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
 .gift-colours {
   flex-basis: 100%;
   display: flex;
@@ -740,6 +785,25 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
 }
 
 .progress-row:first-child .progress-track > i { background: var(--sand); }
+/* The special-reward row, so three bars are three colours rather than a stack
+   of identical green. Gold, because that is the sparkle's own family. */
+.progress-row:last-child .progress-track > i { background: #f0a63c; }
+
+/*
+ * How many questions are left, beside each bar.
+ *
+ * Tabular figures and a fixed minimum width so the bars do not shuffle sideways
+ * as a two-digit count becomes one — a row that jitters every time she answers
+ * is a row that draws the eye away from the thing she just did.
+ */
+.progress-left {
+  min-width: 1.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: clamp(.8rem, 2.4vmin, 1.1rem);
+  opacity: .72;
+}
 
 /* The grown-up gear. Quiet and out of the way, but findable — a control a
    parent cannot locate is its own problem. What is behind it is guarded by

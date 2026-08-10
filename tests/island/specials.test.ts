@@ -369,3 +369,85 @@ describe('the two fields together — a castle on a dressed hex', () => {
     expect(s.standing()).toContain(key(target))
   })
 })
+
+/**
+ * THE PREVIEW — what she is asked to confirm.
+ *
+ * Joe: *"once achieved, user can select colour then places on the map, then is
+ * asked to confirm or given the option to recolour and/or replace one last
+ * time."* That last step is only honest if the thing standing on her island IS
+ * the thing she gets, and only safe if saying no costs her nothing.
+ */
+describe('a preview stands there without being placed', () => {
+  it('shows up on the hex, in its own group', async () => {
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    const ghost = f.group.children.find(c => c.name === 'special-preview')
+    expect(ghost?.children.some(c => c.name === 'building_castle_blue')).toBe(true)
+  })
+
+  /*
+   * THE HALF THAT MATTERS. A preview is a question. Registering an obstacle
+   * would send the pets walking around a castle that may never exist; marking
+   * the hex `standing` would make `sync` skip it after she confirms, so the
+   * real one would never arrive.
+   */
+  it('tells the pets nothing and claims nothing', async () => {
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    expect(f.obstacles()).toHaveLength(0)
+    expect(f.clutter()).toHaveLength(0)
+    expect(f.standing()).toHaveLength(0)
+  })
+
+  it('goes away completely when she says no', async () => {
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    await f.preview(null, HEX, flat)
+    const ghost = f.group.children.find(c => c.name === 'special-preview')
+    expect(ghost?.children ?? []).toHaveLength(0)
+  })
+
+  /* Recolouring re-previews in place rather than stacking a second castle on
+   * the first — she may try all eight paints before saying yes. */
+  it('replaces rather than stacks when she tries another colour', async () => {
+    const f = createSpecialField()
+    for (const colour of ['pink', 'purple', 'gold', 'teal']) {
+      await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour }, HEX, flat)
+    }
+    const ghost = f.group.children.find(c => c.name === 'special-preview')
+    expect(ghost?.children.filter(c => c.name === 'building_castle_blue')).toHaveLength(1)
+  })
+
+  it('moves cleanly when she picks a different hex', async () => {
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    await f.preview({ at: { q: 2, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    const ghost = f.group.children.find(c => c.name === 'special-preview')
+    const models = ghost?.children.filter(c => c.name === 'building_castle_blue') ?? []
+    expect(models).toHaveLength(1)
+    expect(models[0]?.position.x).toBeCloseTo(toWorld({ q: 2, r: 0 }, HEX).x, 6)
+  })
+
+  /*
+   * And the seam: confirming must still stand the REAL one up. If a preview had
+   * marked the hex done, `sync` would skip it and she would tap yes on a castle
+   * that then vanished — the preview being the only thing she ever saw.
+   */
+  it('does not stop the real one arriving once she confirms', async () => {
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }, HEX, flat)
+    await f.preview(null, HEX, flat)
+    await f.sync([{ at: { q: 1, r: 0 }, id: 'castle', colour: 'pink' }], HEX, flat)
+    expect(f.standing()).toContain('1,0')
+    expect(f.obstacles()).toHaveLength(1)
+  })
+
+  it('gives a previewed tree its sparkles, so the effect is judged too', async () => {
+    const tree = SPECIALS.find(x => x.kind === 'tree')
+    const f = createSpecialField()
+    await f.preview({ at: { q: 1, r: 0 }, id: tree?.id ?? '', colour: 'pink' }, HEX, flat)
+    const ghost = f.group.children.find(c => c.name === 'special-preview')
+    expect(ghost?.children.some(c => c.name === 'sparkles')).toBe(true)
+  })
+})

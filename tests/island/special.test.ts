@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest'
 import {
   SPECIALS, specialById, rewardsTaken, specialsDue, specialsWaiting,
   nextSpecial, upcomingSpecials, canSiteSpecial, siteSpecial, siteableFor,
+  specialProgress, rewardsToNext, nextSpecialAt,
   specialAt,
 } from '../../src/island/special'
 import { createFlow } from '../../src/island/flow'
@@ -334,5 +335,76 @@ describe('the save round-trip', () => {
       { at: { q: 1, r: 0 }, id: 'castle' },
     ]
     expect(fromSave(s as never).flow.specials).toEqual([{ at: { q: 1, r: 0 }, id: 'well' }])
+  })
+})
+
+/**
+ * THE THIRD BAR — progress toward the next special, and how many are left.
+ *
+ * Joe: *"we need a 3rd bar at the top left that shows progress towards a new
+ * special reward. it should also give you how many are left."*
+ */
+describe('progress toward the next one', () => {
+  /*
+   * THE BAR RESETS THE MOMENT ONE IS OWED, and that is right rather than a
+   * rounding accident. At exactly `first` rewards she HAS the special — it is
+   * sitting in the gift panel waiting to be placed — so a bar still reading
+   * full would be describing something she has already been given. It counts
+   * toward the NEXT one from that instant.
+   */
+  it('is empty at the start and fills as she approaches the first', () => {
+    expect(specialProgress(withRewards(0))).toBe(0)
+    expect(specialProgress(withRewards(first - 1))).toBeGreaterThan(0.8)
+    expect(specialProgress(withRewards(first - 1))).toBeLessThan(1)
+  })
+
+  it('resets toward the next one the moment she is owed one', () => {
+    expect(specialsDue(withRewards(first))).toBe(1)
+    expect(specialProgress(withRewards(first))).toBe(0)
+    expect(nextSpecialAt(withRewards(first))).toBe(first + every)
+  })
+
+  it('crosses the whole track between one special and the next', () => {
+    const justAfter = withRewards(first + 1)
+    expect(specialProgress(justAfter)).toBeGreaterThan(0)
+    expect(specialProgress(justAfter)).toBeLessThan(0.3)
+    expect(specialProgress(withRewards(first + every - 1))).toBeGreaterThan(0.8)
+  })
+
+  it('counts down the rewards left, reaching one just before it lands', () => {
+    expect(rewardsToNext(withRewards(first - 3))).toBe(3)
+    expect(rewardsToNext(withRewards(first - 1))).toBe(1)
+    /* Zero is never shown for long: taking the reward that makes it zero is the
+     * same act that moves the target on. */
+    expect(rewardsToNext(withRewards(first))).toBe(every)
+  })
+
+  it('never counts down past zero', () => {
+    for (let n = 0; n <= first + every * 3; n++) {
+      const left = rewardsToNext(withRewards(n))
+      if (left !== null) expect(left).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  /*
+   * At the top of the ladder there is nothing further to work toward. A zero
+   * would read as "one more and it arrives" and nothing would ever arrive
+   * again; `main.ts` shows a dash for null, the same honesty rule the grown-ups
+   * panel follows when its sample is too small to report a tier.
+   */
+  it('says NOTHING rather than zero once the ladder is finished', () => {
+    const top = withRewards(first + every * (SPECIALS.length + 5))
+    expect(nextSpecialAt(top)).toBeNull()
+    expect(rewardsToNext(top)).toBeNull()
+    expect(specialProgress(top)).toBe(1)
+  })
+
+  it('keeps the bar and the ladder telling the same story', () => {
+    /* Whenever the count says none left, one must actually be owed. */
+    for (let n = 0; n <= first + every * 4; n++) {
+      const f = withRewards(n)
+      const left = rewardsToNext(f)
+      if (left === 0) expect(specialsDue(f)).toBeGreaterThan(0)
+    }
   })
 })

@@ -125,6 +125,21 @@ export interface SpecialField {
   clutter(): Array<{ x: number; z: number; r: number }>
   /** The hexes that carry one, so the prop field can stand down. */
   standing(): readonly string[]
+  /**
+   * Show one where she is pointing, WITHOUT placing it.
+   *
+   * Joe: *"once achieved, user can select colour then places on the map, then
+   * is asked to confirm or given the option to recolour and/or replace one
+   * last time."* That last step needs the thing standing on her island while
+   * she decides, which is what this is. Pass null to take it away.
+   *
+   * Built by the same `raise` that `sync` uses, so what she confirms is what
+   * she gets. Registers nothing — no obstacle, no clutter, no claim — because
+   * a preview must leave no trace when she says no.
+   */
+  preview(
+    p: PlacedSpecial | null, hexSize: number, surface: Surface,
+  ): Promise<void>
   /** Turns the sparkle haloes. Driven by the frame loop, like the clouds. */
   update(dt: number, t: number): void
 }
@@ -137,6 +152,12 @@ export function createSpecialField(base = ''): SpecialField {
   const up = new Set<string>()
   const textures = new Map<string, THREE.Texture>()
   const haloes: THREE.Group[] = []
+  /* The uncommitted one she is looking at, in its own group so nothing that
+   * walks the placed items can ever mistake it for one. */
+  const ghost = new THREE.Group()
+  ghost.name = 'special-preview'
+  group.add(ghost)
+  let ghostHalo: THREE.Group | null = null
   const blocks: Array<{ x: number; z: number; r: number }> = []
   const decor: Array<{ x: number; z: number; r: number }> = []
 
@@ -278,6 +299,103 @@ export function createSpecialField(base = ''): SpecialField {
     return gltf.scene.clone(true)
   }
 
+  /**
+   * Load, paint, size and site one special. Adds it to `into` and no lists.
+   *
+   * Shared by `sync` and `preview` so the thing she is asked to confirm is
+   * built by the same code as the thing she gets. A preview assembled
+   * separately would be a second opinion about her castle, and the first time
+   * the two disagreed she would tap yes on one object and receive another.
+   */
+  async function raise(
+    p: PlacedSpecial, hexSize: number, surface: Surface, into: THREE.Object3D,
+  ): Promise<{ obj: THREE.Object3D; halo: THREE.Group | null } | null> {
+    const spec = specialById(p.id)
+    /* A save that names a special this build does not have. `readSpecials`
+     * already drops these, so this is the cheap half of the belt. */
+    if (!spec) return null
+    let obj: THREE.Object3D
+    try {
+      obj = await modelFor(spec.model)
+      await paint(obj, spec, p.colour ?? DEFAULT_COLOUR)
+    } catch {
+      /*
+       * Swallowed for the reason `props.sync` swallows: a rejection escapes a
+       * loop over every placed special, so ONE unfetchable model would leave
+       * every special after it in the list missing.
+       */
+      return null
+    }
+    capInto(obj, SPECIAL_FIT.width, SPECIAL_FIT.height)
+    const w = toWorld(p.at, hexSize)
+    /* Sit ON the ground, never at y = 0 — coast ramps slope. */
+    obj.position.set(w.x, surface.heightAt(w.x, w.z) ?? 0, w.z)
+    /* Centred and square to the world. A building is architecture, not
+     * scenery: the hash-driven spin the prop field gives a tree would make her
+     * castle face a different way on someone else's island for no reason she
+     * could ever discover. */
+    into.add(obj)
+    const halo = haloFor(obj, spec, p.colour ?? DEFAULT_COLOUR)
+    if (halo) into.add(halo)
+    return { obj, halo }
+  }
+
+  /** The ring of lights round a magic tree, or null for a building. */
+  function haloFor(
+    obj: THREE.Object3D, spec: Special, colour: string,
+  ): THREE.Group | null {
+    /*
+     * SPARKLES, on the trees only. Joe: *"these should have a sparkle
+     * effect around them as well."*
+     *
+     * `makeSparkle` is the island's own — the soft additive glow the tile
+     * flourish and the hatch both use — so a magic tree twinkles in the
+     * same visual language as everything else that is special here, rather
+     * than inventing a second kind of light.
+     *
+     * TINTED TO HER COLOUR, which is the one deliberate departure from
+     * `makeSparkle`'s warm golds: a pink tree throwing gold sparks reads as
+     * two unrelated effects, and the point of the sparkle is to say THIS
+     * ONE IS HERS. The sprite is recoloured after construction rather than
+     * by adding a parameter, so nothing that already calls it moves.
+     *
+     * They orbit rather than burst — a burst is a moment and this is a
+     * standing property of the object. `update` below turns them.
+     */
+    if (spec.kind !== 'tree') return null
+      const paint = colourById(colour)?.hex ?? '#ffffff'
+      const halo = new THREE.Group()
+      halo.name = 'sparkles'
+      const box = new THREE.Box3().setFromObject(obj)
+      const top = box.max.y - box.min.y
+      const across = Math.max(box.max.x - box.min.x, box.max.z - box.min.z)
+      for (let i = 0; i < SPARKS_PER_TREE; i++) {
+        const s = makeSparkle(i)
+        s.material.color.set(paint)
+        /*
+         * SIZED AGAINST THE TREE, not left at `makeSparkle`'s own scale,
+         * and the difference is not subtle. That function sizes for the
+         * HATCH BURST — sprites of 0.18 to 0.46 units, thrown wide around a
+         * ceremony that fills the screen. `trees_A_large` is about 1.3
+         * units across in total, so the same sprites came out roughly a
+         * third the size of the whole model and buried it in a blue haze.
+         * Seen in the viewer; it read as fog, not as sparkle.
+         *
+         * Proportional, so the same rule suits a small clump and a tall
+         * single tree without a second constant.
+         */
+        s.scale.multiplyScalar((top * 0.075) / (s.userData.size as number))
+        /* Spread over the canopy, not the trunk: the top two thirds. */
+        s.userData.turn = (i / SPARKS_PER_TREE) * Math.PI * 2
+        s.userData.ring = across * (0.36 + (i % 3) * 0.09)
+        s.userData.lift = top * (0.42 + ((i % 5) / 5) * 0.5)
+        s.userData.bob = top * (0.02 + (i % 4) * 0.008)
+        halo.add(s)
+      }
+  halo.position.copy(obj.position)
+  return halo
+  }
+
   return {
     group,
 
@@ -285,92 +403,15 @@ export function createSpecialField(base = ''): SpecialField {
       for (const p of placed) {
         const k = key(p.at)
         if (up.has(k)) continue
-        const spec = specialById(p.id)
-        /* A save that names a special this build does not have. `readSpecials`
-         * already drops these, so this is the cheap half of the belt: an
-         * unknown id costs a skipped hex, never a rejected promise escaping a
-         * loop over every special — the shape that once left an island bare. */
-        if (!spec) { up.add(k); continue }
-
-        let obj: THREE.Object3D
-        try {
-          obj = await modelFor(spec.model)
-          await paint(obj, spec, p.colour ?? DEFAULT_COLOUR)
-        } catch {
-          /*
-           * Swallowed for the reason `props.sync` swallows: a rejection here
-           * escapes a loop over every placed special, so ONE unfetchable model
-           * would leave every special after it in the list missing. The hex is
-           * marked done so a re-sync does not retry it every frame.
-           */
-          up.add(k)
-          continue
-        }
-
-        capInto(obj, SPECIAL_FIT.width, SPECIAL_FIT.height)
-        const w = toWorld(p.at, hexSize)
-        /* Sit ON the ground, never at y = 0 — coast ramps slope. */
-        obj.position.set(w.x, surface.heightAt(w.x, w.z) ?? 0, w.z)
-        /* Centred and square to the world. A building is architecture, not
-         * scenery: the hash-driven spin the prop field gives a tree would make
-         * her castle face a different way on someone else's island for no
-         * reason she could ever discover. */
-        group.add(obj)
+        const raised = await raise(p, hexSize, surface, group)
+        /* Unknown id, or a model that would not fetch. `raise` says why; the
+         * hex is marked done either way so a re-sync does not retry it every
+         * frame. */
+        if (!raised) { up.add(k); continue }
+        const { obj, halo } = raised
+        if (halo) haloes.push(halo)
         shadowUnder(obj, group)
         up.add(k)
-
-        /*
-         * SPARKLES, on the trees only. Joe: *"these should have a sparkle
-         * effect around them as well."*
-         *
-         * `makeSparkle` is the island's own — the soft additive glow the tile
-         * flourish and the hatch both use — so a magic tree twinkles in the
-         * same visual language as everything else that is special here, rather
-         * than inventing a second kind of light.
-         *
-         * TINTED TO HER COLOUR, which is the one deliberate departure from
-         * `makeSparkle`'s warm golds: a pink tree throwing gold sparks reads as
-         * two unrelated effects, and the point of the sparkle is to say THIS
-         * ONE IS HERS. The sprite is recoloured after construction rather than
-         * by adding a parameter, so nothing that already calls it moves.
-         *
-         * They orbit rather than burst — a burst is a moment and this is a
-         * standing property of the object. `update` below turns them.
-         */
-        if (spec.kind === 'tree') {
-          const paint = colourById(p.colour ?? DEFAULT_COLOUR)?.hex ?? '#ffffff'
-          const halo = new THREE.Group()
-          halo.name = 'sparkles'
-          const box = new THREE.Box3().setFromObject(obj)
-          const top = box.max.y - box.min.y
-          const across = Math.max(box.max.x - box.min.x, box.max.z - box.min.z)
-          for (let i = 0; i < SPARKS_PER_TREE; i++) {
-            const s = makeSparkle(i)
-            s.material.color.set(paint)
-            /*
-             * SIZED AGAINST THE TREE, not left at `makeSparkle`'s own scale,
-             * and the difference is not subtle. That function sizes for the
-             * HATCH BURST — sprites of 0.18 to 0.46 units, thrown wide around a
-             * ceremony that fills the screen. `trees_A_large` is about 1.3
-             * units across in total, so the same sprites came out roughly a
-             * third the size of the whole model and buried it in a blue haze.
-             * Seen in the viewer; it read as fog, not as sparkle.
-             *
-             * Proportional, so the same rule suits a small clump and a tall
-             * single tree without a second constant.
-             */
-            s.scale.multiplyScalar((top * 0.075) / (s.userData.size as number))
-            /* Spread over the canopy, not the trunk: the top two thirds. */
-            s.userData.turn = (i / SPARKS_PER_TREE) * Math.PI * 2
-            s.userData.ring = across * (0.36 + (i % 3) * 0.09)
-            s.userData.lift = top * (0.42 + ((i % 5) / 5) * 0.5)
-            s.userData.bob = top * (0.02 + (i % 4) * 0.008)
-            halo.add(s)
-          }
-          halo.position.copy(obj.position)
-          group.add(halo)
-          haloes.push(halo)
-        }
 
         blocks.push({
           x: obj.position.x, z: obj.position.z,
@@ -378,8 +419,42 @@ export function createSpecialField(base = ''): SpecialField {
         })
         /* The whole hex is clutter: the egg must never be sited inside her
          * castle, and unlike a pet it has no radius of its own to clear. */
-        decor.push({ x: w.x, z: w.z, r: hexSize * 0.55 })
+        decor.push({ x: obj.position.x, z: obj.position.z, r: hexSize * 0.55 })
       }
+    },
+
+    async preview(p, hexSize, surface) {
+      /*
+       * Whatever was being previewed goes first, ALWAYS — including when the
+       * new one fails to load. A preview that lingered because its replacement
+       * 404'd would show her the last colour she tried while the panel talked
+       * about the new one.
+       *
+       * DETACHED, NEVER DISPOSED, which is `stage.showTemp`'s rule and it is
+       * load-bearing here for the same reason: the painted atlas is cached and
+       * shared with every placed item of that colour, so disposing a preview's
+       * texture would strip the paint off a castle she has owned for a week
+       * (brief §19). The geometry is shared with the cache too.
+       */
+      for (const child of [...ghost.children]) ghost.remove(child)
+      ghostHalo = null
+      if (!p) return
+
+      const raised = await raise(p, hexSize, surface, ghost)
+      if (!raised) return
+      ghostHalo = raised.halo
+      /*
+       * NO SHADOW, NO OBSTACLE, NO CLAIM. A preview is a question, not a
+       * placement: nothing may be told about it that would outlive her saying
+       * no. In particular `props.claim` is NOT called — it removes the scenery
+       * on that hex permanently and for the session, so claiming for something
+       * she then moves would cost her a tree for a tap she took back.
+       *
+       * The visible cost is that her tree is still standing inside the preview
+       * while she decides. That is the honest trade and it is the right way
+       * round: a moment of overlap she can see, rather than a silent loss she
+       * cannot undo.
+       */
     },
 
     obstacles: () => blocks.map((b) => ({ ...b })),
@@ -393,7 +468,7 @@ export function createSpecialField(base = ''): SpecialField {
        * Each sprite keeps its own phase, ring and lift, so a halo reads as a
        * scatter of lights rather than a rotating necklace.
        */
-      for (const halo of haloes) {
+      for (const halo of ghostHalo ? [...haloes, ghostHalo] : haloes) {
         for (const s of halo.children) {
           const turn = (s.userData.turn as number) + t * 0.55
           const ring = s.userData.ring as number

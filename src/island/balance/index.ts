@@ -580,6 +580,26 @@ export const pagesRead = (readProgress: number): number =>
   Math.floor(readProgress / itemPay())
 
 /**
+ * HOW MANY QUESTIONS ARE LEFT — the number beside a progress bar.
+ *
+ * Joe: *"it should also give you how many are left (same should actually apply
+ * to tile and egg, so it gives users an idea how many questions left)."*
+ *
+ * The conversion is the whole content of this function and it is the thing that
+ * would otherwise be got wrong at the call site. `readProgress`, `sumProgress`
+ * and every price are in UNITS; a page or a sum pays `itemPay()` units, which
+ * has been 2 since A7. So a bar showing "8" when eight units remain would be
+ * promising twice the work actually left, and the child would count down to
+ * four and watch it stop.
+ *
+ * Rounded UP, because a part-paid question is still a question she has to
+ * answer, and floored at zero because a governor can leave progress past the
+ * price when a cost falls between one tile and the next.
+ */
+export const questionsLeft = (progressUnits: number, priceUnits: number): number =>
+  Math.max(0, Math.ceil((priceUnits - progressUnits) / Math.max(1, itemPay())))
+
+/**
  * Pages alternate find/build (§3), so reading practice is never all one shape.
  * Which kind the nth page of an egg is — the index is in PAGES, not units.
  */

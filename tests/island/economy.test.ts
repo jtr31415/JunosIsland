@@ -17,6 +17,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   cost, itemsFor, itemPay, honeymoonPay, pagesRead, eggCost, tileCost, balance,
+  questionsLeft,
 } from '../../src/island/balance'
 
 /**
@@ -199,5 +200,49 @@ describe('the curve still obeys its old shape rules', () => {
     // would make the dev channel lie about pacing.
     const dev = { base: 2, cap: 6, tau: 2 }
     for (let n = 1; n <= 20; n++) expect(cost(dev, n) % itemPay()).toBe(0)
+  })
+})
+
+/**
+ * HOW MANY QUESTIONS ARE LEFT — the number beside each progress bar.
+ *
+ * Joe: *"it should also give you how many are left ... so it gives users an
+ * idea how many questions left."*
+ *
+ * The whole risk here is the UNIT. Progress and prices are in units; a page or
+ * a sum pays `itemPay()`, which has been 2 since A7. A bar reading "8" when
+ * eight UNITS remain promises twice the work actually left, and a child counts
+ * down to four and watches it stop — which is exactly the kind of quiet
+ * arithmetic slip this file exists to catch.
+ */
+describe('the questions-left count', () => {
+  it('is in questions, not units', () => {
+    expect(itemPay()).toBe(2)
+    expect(questionsLeft(0, 8)).toBe(4)
+    expect(questionsLeft(4, 8)).toBe(2)
+  })
+
+  it('reaches zero exactly when the price is paid', () => {
+    expect(questionsLeft(8, 8)).toBe(0)
+  })
+
+  it('rounds a part-paid question UP, because she still has to answer it', () => {
+    expect(questionsLeft(1, 8)).toBe(4)
+    expect(questionsLeft(7, 8)).toBe(1)
+  })
+
+  it('never goes negative when a governor leaves progress past the price', () => {
+    expect(questionsLeft(20, 8)).toBe(0)
+  })
+
+  /* Walked against the real curves, so the number beside the bar is the number
+   * of cards she will actually be dealt for the next tile and the next egg. */
+  it('agrees with the real tile and egg curves at every n', () => {
+    for (let n = 1; n <= 30; n++) {
+      const tile = tileCost(n)
+      expect(questionsLeft(0, tile) * itemPay()).toBe(tile)
+      const egg = eggCost(n)
+      expect(questionsLeft(0, egg) * itemPay()).toBe(egg)
+    }
   })
 })

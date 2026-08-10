@@ -114,6 +114,18 @@ export interface Special {
  * gallery: *"i'd also like to change the order of the rewards. tree first, then
  * well, drop the market."*
  *
+ * **NOTHING HERE IS RELIGIOUS, and that is now a rule rather than an accident.**
+ * Joe: *"we need to rename shrine. Juno's school is Church of Wales, lets not
+ * provoke weird conversations."* Two things followed from looking at the models
+ * rather than at their filenames. The "shrine" is not a shrine at all — it is a
+ * stack of standing stones with candles round it and a gem on top — so it is
+ * simply named for what it is, the Candle Stones. And the CHURCH was the real
+ * instance of what he was guarding against: `building_church` carries a plain
+ * cross on its spire, which is a good deal more than a name. It is off the
+ * ladder and its model is deleted. The pack has plenty of unused non-military
+ * buildings if a tenth rung is wanted back — stables, workshop, blacksmith,
+ * tent, tower — and that is his pick to make, not one to be made for him.
+ *
  * **THE NAMES ARE NAMES, not descriptions.** Joe, same message: *"we also need
  * to find more interesting names for them all, not just house etc."* So a
  * building is not "a little house", it is the Toadstool Cottage. Two rules held
@@ -152,12 +164,11 @@ export const SPECIALS: readonly Special[] = [
   { id: 'magic-tree', label: 'the Singing Tree', kind: 'tree', model: 'Tree_4_C_Color1' },
   { id: 'well', label: 'the Wishing Well', kind: 'building', model: 'building_well_blue' },
   { id: 'home-a', label: 'the Toadstool Cottage', kind: 'building', model: 'building_home_A_blue' },
-  { id: 'shrine', label: 'the Moonlit Shrine', kind: 'building', model: 'building_shrine_blue' },
+  { id: 'shrine', label: 'the Candle Stones', kind: 'building', model: 'building_shrine_blue' },
   { id: 'magic-forest', label: 'the Whispering Wood', kind: 'tree', model: 'trees_A_large' },
   { id: 'windmill', label: 'the Windsong Mill', kind: 'building', model: 'building_windmill_blue' },
   { id: 'home-b', label: 'the Honeycake House', kind: 'building', model: 'building_home_B_blue' },
   { id: 'watermill', label: "the Otter's Mill", kind: 'building', model: 'building_watermill_blue' },
-  { id: 'church', label: 'the Bluebell Chapel', kind: 'building', model: 'building_church_blue' },
   { id: 'townhall', label: 'the Great Hall', kind: 'building', model: 'building_townhall_blue' },
   { id: 'castle', label: 'the Cloud Castle', kind: 'building', model: 'building_castle_blue' },
 ]
@@ -254,6 +265,54 @@ export function specialsDue(f: Flow): number {
 /** How many she is holding, unsited. Zero or more; never negative. */
 export const specialsWaiting = (f: Flow): number =>
   Math.max(0, specialsDue(f) - f.specials.length)
+
+/**
+ * The reward count at which the NEXT one is owed, or null at the top.
+ *
+ * Derived from `specialsDue` rather than counted alongside it, for the reason
+ * the whole file is built this way: two functions answering "where is she on
+ * the ladder" is how the album came to read 13 of 13 while the unlocker read
+ * 81%.
+ */
+export function nextSpecialAt(f: Flow): number | null {
+  const due = specialsDue(f)
+  if (due >= SPECIALS.length) return null
+  const { first, every } = balance.special
+  return due === 0 ? first : first + due * Math.max(1, every)
+}
+
+/**
+ * How many more tiles-or-animals until the next one. Null at the top.
+ *
+ * Joe: *"it should also give you how many are left."* This is that number for
+ * the special bar, and it is in REWARDS — the same unit the bar fills in — not
+ * in questions, because a special is not bought with questions directly. The
+ * egg and tile bars answer the same question in questions; see `leftForEgg`
+ * and `leftForTile` in `balance/index.ts`.
+ */
+export function rewardsToNext(f: Flow): number | null {
+  const at = nextSpecialAt(f)
+  return at === null ? null : Math.max(0, at - rewardsTaken(f))
+}
+
+/**
+ * 0..1 toward the next special — what the third bar fills.
+ *
+ * Measured from the PREVIOUS threshold rather than from zero, so the bar
+ * crosses the whole track between one special and the next instead of creeping
+ * from an ever-higher floor. At the top of the ladder it reads full: there is
+ * nothing further to work toward and an empty bar would be a promise the game
+ * cannot keep.
+ */
+export function specialProgress(f: Flow): number {
+  const at = nextSpecialAt(f)
+  if (at === null) return 1
+  const due = specialsDue(f)
+  const { first, every } = balance.special
+  const from = due === 0 ? 0 : first + (due - 1) * Math.max(1, every)
+  const span = Math.max(1, at - from)
+  return Math.min(1, Math.max(0, (rewardsTaken(f) - from) / span))
+}
 
 /**
  * The one she would site next, or null if she is not owed anything.

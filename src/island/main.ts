@@ -22,12 +22,12 @@ import { createPropField, footprintBelow, WALKING_HEIGHT } from './world/props'
 import { createSpecialField } from './world/specials'
 import {
   specialsWaiting, nextSpecial, upcomingSpecials, siteSpecial, canSiteSpecial,
-  SPECIAL_COLOURS, DEFAULT_COLOUR,
+  SPECIAL_COLOURS, DEFAULT_COLOUR, specialProgress, rewardsToNext,
 } from './special'
 import { createPlotHost } from './plot'
 import { createAlbum } from './album'
 import { hatchProgress, landProgress, sumsForTile, pagesForEgg } from './flow'
-import { balance, applyDevBalance, pagesRead } from './balance'
+import { balance, applyDevBalance, pagesRead, questionsLeft } from './balance'
 import type { PageKind } from './balance'
 import { landPaused, eggsPaused, governorLine, restoreCount } from './governors'
 import type { Nudge } from './governors'
@@ -819,6 +819,7 @@ async function boot(): Promise<void> {
     egg.setProgress(hatchProgress(flow))
     renderOffer()
     renderGift()
+    showPreview()
     renderProgress()
     showPlot()
     persist()
@@ -831,18 +832,56 @@ async function boot(): Promise<void> {
    */
   const progressBar = document.createElement('div')
   progressBar.className = 'chunk progress'
+  /*
+   * THREE ROWS AND A COUNT ON EACH. Joe: *"we need a 3rd bar at the top left
+   * that shows progress towards a new special reward. it should also give you
+   * how many are left (same should actually apply to tile and egg, so it gives
+   * users an idea how many questions left)."*
+   *
+   * The counts are not the same UNIT on all three rows and that is deliberate
+   * rather than sloppy. Egg and land count QUESTIONS, because that is what she
+   * does to move them. The special counts REWARDS — tiles and animals — because
+   * that is what moves it, and quoting it in questions would be a number in the
+   * hundreds that changes by two at a time. The icon says which row is which,
+   * which is how the two existing rows have always distinguished themselves.
+   */
   progressBar.innerHTML =
     '<span class="progress-row"><span class="progress-icon">\u{1F95A}</span>' +
-    '<span class="progress-track"><i id="eggFill"></i></span></span>' +
+    '<span class="progress-track"><i id="eggFill"></i></span>' +
+    '<b class="progress-left" id="eggLeft"></b></span>' +
     '<span class="progress-row"><span class="progress-icon">\u{1F33F}</span>' +
-    '<span class="progress-track"><i id="landFill"></i></span></span>'
+    '<span class="progress-track"><i id="landFill"></i></span>' +
+    '<b class="progress-left" id="landLeft"></b></span>' +
+    '<span class="progress-row"><span class="progress-icon">\u{2728}</span>' +
+    '<span class="progress-track"><i id="giftFill"></i></span>' +
+    '<b class="progress-left" id="giftLeft"></b></span>'
   document.body.append(progressBar)
 
   function renderProgress(): void {
     const egg = document.getElementById('eggFill')
     const land = document.getElementById('landFill')
+    const gift = document.getElementById('giftFill')
     if (egg) egg.style.width = Math.round(hatchProgress(flow) * 100) + '%'
     if (land) land.style.width = Math.round(landProgress(flow) * 100) + '%'
+    if (gift) gift.style.width = Math.round(specialProgress(flow) * 100) + '%'
+
+    const put = (id: string, n: number | null): void => {
+      const el = document.getElementById(id)
+      if (!el) return
+      /*
+       * A DASH AT THE TOP OF THE LADDER, not a zero. Zero left would read as
+       * "one more question and it arrives" and then nothing would ever arrive
+       * again — a promise the game cannot keep. The same honesty rule the
+       * grown-ups panel follows when it has too small a sample to report a tier.
+       */
+      el.textContent = n === null ? '—' : String(n)
+    }
+    put('eggLeft', questionsLeft(flow.readProgress, pagesForEgg(flow)))
+    put('landLeft', questionsLeft(flow.sumProgress, sumsForTile(flow)))
+    /* Zero here means one is WAITING to be placed, which is a different thing
+     * from none left to earn — she is shown a zero and the gift panel is
+     * already open telling her what to do with it. */
+    put('giftLeft', rewardsToNext(flow))
   }
 
   /* ---------- the grown-up gear ----------
@@ -2072,7 +2111,7 @@ async function boot(): Promise<void> {
    */
 
   const giftBox = document.createElement('div')
-  giftBox.className = 'overlay hide'
+  giftBox.className = 'overlay gift-overlay hide'
   const giftInner = document.createElement('div')
   giftInner.className = 'chunk overlay-panel offer'
   giftBox.append(giftInner)
@@ -2101,16 +2140,36 @@ async function boot(): Promise<void> {
   const siting = (f: Flow): boolean =>
     specialsWaiting(f) > sitingPaused && !inCeremony && f.phase === 'free'
 
-  giftBox.addEventListener('pointerdown', e => {
-    if (e.target !== giftBox) return
-    /* A backdrop tap steps back one question: from "here?" to "where?", and
-     * from "where?" to the island. Nothing is ever spent. */
-    if (proposed) proposed = null
-    else sitingPaused = specialsWaiting(flow)
+  /*
+   * NO BACKDROP DISMISS, deliberately, and it is the counterpart of
+   * `.gift-overlay`'s `pointer-events: none`. Taps on the island must reach the
+   * island — that is the whole instruction the panel is giving — so there is no
+   * backdrop left to tap. Putting it away for now is the explicit button below,
+   * on the same principle the challenge X follows: leaving is a deliberate act,
+   * not something a stray touch does for you.
+   */
+  function putGiftAway(): void {
+    sitingPaused = specialsWaiting(flow)
+    proposed = null
     overlay.clearSay()
     refresh()
-  })
+  }
 
+  /**
+   * Put the uncommitted one on the island, or take it away.
+   *
+   * Called wherever `proposed` or `paint` changes, so the thing standing on her
+   * island always matches the question the panel is asking. It deliberately
+   * does NOT go through `refresh()`: refresh claims hexes and republishes
+   * obstacles, and a preview must do neither — see `preview` in
+   * `world/specials.ts` for why claiming early would cost her a tree for a tap
+   * she took back.
+   */
+  function showPreview(): void {
+    const next = nextSpecial(flow)
+    const p = proposed && next ? { at: proposed, id: next.id, colour: paint } : null
+    void specials.preview(p, world.models.size, world.surface)
+  }
   function renderGift(): void {
     const next = nextSpecial(flow)
     const on = siting(flow) && next !== null
@@ -2121,15 +2180,38 @@ async function boot(): Promise<void> {
     const ask = document.createElement('div')
     ask.className = 'offer-ask'
     ask.textContent = proposed
-      ? `Put ${next.label} here?`
+      ? `Happy with ${next.label}?`
       : `You have ${next.label}! Tap where it should go.`
     giftInner.append(ask)
+
+    /*
+     * THE COLOUR CHOICE, ON BOTH STEPS. Joe: *"user can select colour then
+     * places on the map, then is asked to confirm or given the option to
+     * recolour and/or replace one last time."*
+     *
+     * So the swatches are not a step she passes through and loses — they are
+     * present while she is choosing WHERE, and still present once it is
+     * standing there, which is the only moment she can actually judge the
+     * colour against her own island. Repainting on the second step re-previews
+     * in place rather than starting again.
+     */
+    const swatches = document.createElement('div')
+    swatches.className = 'gift-colours'
+    for (const c of SPECIAL_COLOURS) {
+      const b = document.createElement('button')
+      b.className = 'chunk gift-swatch' + (c.id === paint ? ' on' : '')
+      b.style.background = c.hex
+      b.setAttribute('aria-label', c.label)
+      b.onclick = () => { paint = c.id; renderGift(); showPreview() }
+      swatches.append(b)
+    }
+    giftInner.append(swatches)
 
     if (proposed) {
       const yes = document.createElement('button')
       yes.className = 'chunk chunk-button offer-tile'
       yes.textContent = '✓'
-      yes.setAttribute('aria-label', 'yes, put it here')
+      yes.setAttribute('aria-label', 'yes, keep it here')
       yes.onclick = () => {
         if (!proposed) return
         const after = siteSpecial(flow, proposed, paint)
@@ -2141,39 +2223,17 @@ async function boot(): Promise<void> {
           paint = DEFAULT_COLOUR
           /* Nothing is lost if this write fails — the ladder is derived, so a
            * dropped save re-offers the same special rather than eating it. */
-          overlay.say(`There it is!`)
+          overlay.say('There it is!')
         }
         refresh()
       }
-      const no = document.createElement('button')
-      no.className = 'chunk chunk-button offer-tile'
-      no.textContent = '✗'
-      no.setAttribute('aria-label', 'no, somewhere else')
-      no.onclick = () => { proposed = null; refresh() }
-      giftInner.append(yes, no)
+      const move = document.createElement('button')
+      move.className = 'chunk chunk-button offer-tile'
+      move.textContent = '↺'
+      move.setAttribute('aria-label', 'put it somewhere else')
+      move.onclick = () => { proposed = null; refresh() }
+      giftInner.append(yes, move)
     } else {
-      /*
-       * THE COLOUR CHOICE. Joe: *"i would like to give the player the ability
-       * to change from a colour range after winning the item, including pink
-       * and purple."*
-       *
-       * Offered BEFORE she places it rather than after, because a special is
-       * fixed once sited — she should be looking at the choice while the choice
-       * is still hers. Swatches rather than words: she is six, the colours are
-       * the point, and a row of coloured circles needs no reading at all.
-       */
-      const swatches = document.createElement('div')
-      swatches.className = 'gift-colours'
-      for (const c of SPECIAL_COLOURS) {
-        const b = document.createElement('button')
-        b.className = 'chunk gift-swatch' + (c.id === paint ? ' on' : '')
-        b.style.background = c.hex
-        b.setAttribute('aria-label', c.label)
-        b.onclick = () => { paint = c.id; renderGift() }
-        swatches.append(b)
-      }
-      giftInner.append(swatches)
-
       /*
        * The hint Joe asked for — *"we somehow need to hint at whats coming in
        * the future"* — in its cheapest honest form: the next rung, named, while
@@ -2191,6 +2251,16 @@ async function boot(): Promise<void> {
         soon.textContent = `Next time: ${after.label}`
         giftInner.append(soon)
       }
+
+      /* Put it away and look round the island. It is still hers — the ladder is
+       * derived from her reward count, so nothing is spent by waiting — and it
+       * comes back with the next one. */
+      const later = document.createElement('button')
+      later.className = 'chunk gift-later'
+      later.textContent = 'later'
+      later.setAttribute('aria-label', 'put it away for now')
+      later.onclick = () => putGiftAway()
+      giftInner.append(later)
     }
   }
 
@@ -2344,7 +2414,7 @@ async function boot(): Promise<void> {
     focusOn: a => world.focusOn(world.worldOf(a)),
     sitingSpecial: f => siting(f),
     canSiteSpecial: (f, a) => canSiteSpecial(f, a),
-    proposeSpecial: a => { proposed = a; renderGift() },
+    proposeSpecial: a => { proposed = a; renderGift(); showPreview() },
 
     say: text => overlay.say(text),
     clearSay: () => overlay.clearSay(),
