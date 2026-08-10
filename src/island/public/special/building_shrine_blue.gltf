@@ -15,7 +15,7 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "building_market_yellow"
+            "name" : "building_shrine_blue"
         }
     ],
     "materials" : [
@@ -32,7 +32,7 @@
     ],
     "meshes" : [
         {
-            "name" : "building_market_yellow",
+            "name" : "building_shrine_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -63,61 +63,61 @@
         {
             "bufferView" : 0,
             "componentType" : 5126,
-            "count" : 4169,
+            "count" : 1823,
             "max" : [
-                0.8980000615119934,
-                0.9760011434555054,
-                0.6006025075912476
+                0.581436038017273,
+                0.8531237244606018,
+                0.2517605125904083
             ],
             "min" : [
-                -0.9013807773590088,
-                -0.005638472735881805,
-                -0.7149999737739563
+                -0.5729776620864868,
+                -0.00021914330136496574,
+                -1.0454660654067993
             ],
             "type" : "VEC3"
         },
         {
             "bufferView" : 1,
             "componentType" : 5126,
-            "count" : 4169,
+            "count" : 1823,
             "type" : "VEC2"
         },
         {
             "bufferView" : 2,
             "componentType" : 5126,
-            "count" : 4169,
+            "count" : 1823,
             "type" : "VEC3"
         },
         {
             "bufferView" : 3,
             "componentType" : 5123,
-            "count" : 9375,
+            "count" : 3225,
             "type" : "SCALAR"
         }
     ],
     "bufferViews" : [
         {
             "buffer" : 0,
-            "byteLength" : 50028,
+            "byteLength" : 21876,
             "byteOffset" : 0,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 33352,
-            "byteOffset" : 50028,
+            "byteLength" : 14584,
+            "byteOffset" : 21876,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 50028,
-            "byteOffset" : 83380,
+            "byteLength" : 21876,
+            "byteOffset" : 36460,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 18750,
-            "byteOffset" : 133408,
+            "byteLength" : 6450,
+            "byteOffset" : 58336,
             "target" : 34963
         }
     ],
@@ -129,8 +129,8 @@
     ],
     "buffers" : [
         {
-            "byteLength" : 152160,
-            "uri" : "building_market_yellow.bin"
+            "byteLength" : 64788,
+            "uri" : "building_shrine_blue.bin"
         }
     ]
 }

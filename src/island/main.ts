@@ -22,6 +22,7 @@ import { createPropField, footprintBelow, WALKING_HEIGHT } from './world/props'
 import { createSpecialField } from './world/specials'
 import {
   specialsWaiting, nextSpecial, upcomingSpecials, siteSpecial, canSiteSpecial,
+  SPECIAL_COLOURS, DEFAULT_COLOUR,
 } from './special'
 import { createPlotHost } from './plot'
 import { createAlbum } from './album'
@@ -2087,6 +2088,15 @@ async function boot(): Promise<void> {
   let sitingPaused = 0
   /** The hex she has pointed at, awaiting her yes. Never a placement. */
   let proposed: Axial | null = null
+  /**
+   * The paint she has picked for the one in her hand.
+   *
+   * Transient, like `chosen` and `pending` — it belongs to one act of placing
+   * and is written into the PLACED item, never kept beside the ladder. It
+   * resets to the default after each siting so the next gift starts fresh
+   * rather than silently inheriting last week's choice.
+   */
+  let paint = DEFAULT_COLOUR
 
   const siting = (f: Flow): boolean =>
     specialsWaiting(f) > sitingPaused && !inCeremony && f.phase === 'free'
@@ -2122,10 +2132,13 @@ async function boot(): Promise<void> {
       yes.setAttribute('aria-label', 'yes, put it here')
       yes.onclick = () => {
         if (!proposed) return
-        const after = siteSpecial(flow, proposed)
+        const after = siteSpecial(flow, proposed, paint)
         proposed = null
         if (after !== flow) {
           flow = after
+          /* Back to the default, so the NEXT gift is not silently wearing the
+           * colour she picked for the last one. */
+          paint = DEFAULT_COLOUR
           /* Nothing is lost if this write fails — the ladder is derived, so a
            * dropped save re-offers the same special rather than eating it. */
           overlay.say(`There it is!`)
@@ -2139,6 +2152,28 @@ async function boot(): Promise<void> {
       no.onclick = () => { proposed = null; refresh() }
       giftInner.append(yes, no)
     } else {
+      /*
+       * THE COLOUR CHOICE. Joe: *"i would like to give the player the ability
+       * to change from a colour range after winning the item, including pink
+       * and purple."*
+       *
+       * Offered BEFORE she places it rather than after, because a special is
+       * fixed once sited — she should be looking at the choice while the choice
+       * is still hers. Swatches rather than words: she is six, the colours are
+       * the point, and a row of coloured circles needs no reading at all.
+       */
+      const swatches = document.createElement('div')
+      swatches.className = 'gift-colours'
+      for (const c of SPECIAL_COLOURS) {
+        const b = document.createElement('button')
+        b.className = 'chunk gift-swatch' + (c.id === paint ? ' on' : '')
+        b.style.background = c.hex
+        b.setAttribute('aria-label', c.label)
+        b.onclick = () => { paint = c.id; renderGift() }
+        swatches.append(b)
+      }
+      giftInner.append(swatches)
+
       /*
        * The hint Joe asked for — *"we somehow need to hint at whats coming in
        * the future"* — in its cheapest honest form: the next rung, named, while
@@ -2336,6 +2371,8 @@ async function boot(): Promise<void> {
     stage.update(dt, t)
     plots.update(dt)
     props.update(dt, t)
+    /* The magic trees twinkle. Same clock as the clouds, so nothing drifts. */
+    specials.update(dt, t)
     egg.update(dt, t)
     // Before update, so a tap arriving this frame meets a target sized for the
     // shot it is drawn in. The proxies are world-space spheres and the camera

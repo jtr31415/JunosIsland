@@ -38,8 +38,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { toWorld, key } from './hex'
 import type { Surface } from './tiles'
 import { footprintBelow, WALKING_HEIGHT, shadowUnder } from './props'
+import { makeSparkle } from './increments'
+import { BUILDING_STRIP, FOLIAGE, repaint } from './recolour'
+import type { Region } from './recolour'
 import { flattenImported } from '../lighting'
-import { specialById } from '../special'
+import { specialById, colourById, DEFAULT_COLOUR } from '../special'
+import type { Special } from '../special'
 import type { PlacedSpecial } from '../special'
 
 /**
@@ -55,6 +59,17 @@ import type { PlacedSpecial } from '../special'
  * a bungalow.
  */
 export const SPECIAL_FIT = { width: 1.55, height: 2.4 } as const
+
+/**
+ * How many lights orbit a magic tree.
+ *
+ * Twelve is the hatch burst's sixteen minus a few, because this one is
+ * PERMANENT: a burst is over in a second and can afford to be lavish, while
+ * something that twinkles on her island all day has to sit under the eye rather
+ * than pull at it. It is also twelve sprites per tree on a mid-range tablet,
+ * and she may own several.
+ */
+const SPARKS_PER_TREE = 12
 
 /**
  * Shrink to fit, but NEVER ENLARGE — which is the whole reason this is not
@@ -110,6 +125,8 @@ export interface SpecialField {
   clutter(): Array<{ x: number; z: number; r: number }>
   /** The hexes that carry one, so the prop field can stand down. */
   standing(): readonly string[]
+  /** Turns the sparkle haloes. Driven by the frame loop, like the clouds. */
+  update(dt: number, t: number): void
 }
 
 export function createSpecialField(base = ''): SpecialField {
@@ -118,6 +135,8 @@ export function createSpecialField(base = ''): SpecialField {
   const loader = new GLTFLoader()
   const cache = new Map<string, THREE.Object3D>()
   const up = new Set<string>()
+  const textures = new Map<string, THREE.Texture>()
+  const haloes: THREE.Group[] = []
   const blocks: Array<{ x: number; z: number; r: number }> = []
   const decor: Array<{ x: number; z: number; r: number }> = []
 
@@ -136,6 +155,105 @@ export function createSpecialField(base = ''): SpecialField {
    * calendar. Mountains make the same call for the same reason: `stoneAtlas`
    * binds the base palette so the rock is grey rather than tan.
    */
+  /**
+   * The repainted atlas for one (atlas, colour) pair, built once and shared.
+   *
+   * TWO THINGS HERE ARE THE PET ENGINE'S SCARS, and both are load-bearing.
+   *
+   * A texture is CACHED AND NEVER DISPOSED. Every item of a colour shares one,
+   * so disposing it when a single item goes would break every other item
+   * wearing that colour, including ones she has had for weeks — brief §19, and
+   * exactly what `stage.showTemp` avoids by detaching rather than disposing.
+   *
+   * And the MATERIAL IS REPLACED PER ITEM, below, not mutated here. A three.js
+   * `clone()` shares materials with its original, so assigning `.map` on a
+   * clone repaints every item already standing. That is the album-preview trap
+   * and it has a test of its own; this is the same trap wearing a hat.
+   */
+  /**
+   * Takes a HEX, never a colour id, and the distinction is not pedantry.
+   *
+   * `repaint` parses what it is given and falls back to mid-grey on anything it
+   * cannot read — which is right for a hand-edited save and catastrophic for a
+   * caller that passes `'pink'`. That is precisely what shipped for an hour:
+   * every unit test fed `repaint` a hex directly and passed, while the one
+   * caller in the game handed it the id, so every special rendered in
+   * saturationless grey. The seam had tests on both sides of it and none across
+   * it. `paint` below is now the only place that converts, and it converts once.
+   */
+  async function paintedAtlas(atlas: string, region: Region, hex: string):
+  Promise<THREE.Texture | null> {
+    const ck = `${atlas}:${hex}`
+    const hit = textures.get(ck)
+    if (hit) return hit
+    /*
+     * THE CANVAS IS ASKED FOR BEFORE THE IMAGE IS FETCHED, and the order is
+     * deliberate rather than tidy. Without a 2D context there is nothing this
+     * function can do with an atlas once it has it — so fetching first means a
+     * headless run pays for the download and then throws it away, and under
+     * jsdom (where `getContext` is unimplemented) it means awaiting a fetch
+     * that never settles inside a loop over every special. That is the shape
+     * that hangs a test suite rather than failing it.
+     *
+     * Bailing here is also the honest headless behaviour: the item keeps the
+     * material the loader gave it, which is the pack's own colourway, so a
+     * test asserting geometry sees a real object and only the PAINT is absent.
+     */
+    if (typeof document === 'undefined') return null
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    const img = await new THREE.ImageLoader().loadAsync(`${base}special/${atlas}`)
+    canvas.width = img.width
+    canvas.height = img.height
+    ctx.drawImage(img, 0, 0)
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    repaint(data.data, canvas.width, canvas.height, region, hex)
+    ctx.putImageData(data, 0, 0)
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.flipY = false          // glTF UVs, as GLTFLoader would have set it
+    /* No mipmaps, for the reason the tile atlas has none: each model samples a
+     * tiny swatch and mips average across neighbouring swatches. */
+    tex.generateMipmaps = false
+    tex.minFilter = THREE.LinearFilter
+    textures.set(ck, tex)
+    return tex
+  }
+
+  /**
+   * Which atlas a model samples.
+   *
+   * The game s own rule, the one PropField.load uses: a leading capital means
+   * the Forest Nature pack and its own texture, anything else is the hexagon
+   * pack and the medieval atlas. Both are shipped into public/special/ so this
+   * folder is self-contained — trees_A_large lives in props/ too, but props/
+   * ships only the _Summer atlas and would render it in the wrong palette.
+   */
+  const atlasFor = (model: string): string =>
+    (/^[A-Z]/.test(model) ? 'forest_texture.png' : 'hexagons_medieval.png')
+  /** Paint one loaded object, giving it materials of its own first. */
+  async function paint(obj: THREE.Object3D, spec: Special, colour: string): Promise<void> {
+    const building = spec.kind === 'building'
+    /* ID to HEX, here and nowhere else. */
+    const hex = colourById(colour)?.hex ?? colourById(DEFAULT_COLOUR)?.hex ?? '#2580be'
+    const tex = await paintedAtlas(
+      building ? 'hexagons_medieval.png' : atlasFor(spec.model),
+      building ? BUILDING_STRIP : FOLIAGE,
+      hex,
+    )
+    if (!tex) return
+    obj.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      /* CLONED, so this item's paint is this item's alone. */
+      const mat = (m.material as THREE.MeshStandardMaterial).clone()
+      mat.map = tex
+      mat.needsUpdate = true
+      m.material = mat
+    })
+  }
+
   async function modelFor(name: string): Promise<THREE.Object3D> {
     const hit = cache.get(name)
     if (hit) return hit.clone(true)
@@ -173,11 +291,11 @@ export function createSpecialField(base = ''): SpecialField {
          * unknown id costs a skipped hex, never a rejected promise escaping a
          * loop over every special — the shape that once left an island bare. */
         if (!spec) { up.add(k); continue }
-        if (spec.kind !== 'building') { up.add(k); continue }
 
         let obj: THREE.Object3D
         try {
           obj = await modelFor(spec.model)
+          await paint(obj, spec, p.colour ?? DEFAULT_COLOUR)
         } catch {
           /*
            * Swallowed for the reason `props.sync` swallows: a rejection here
@@ -201,6 +319,45 @@ export function createSpecialField(base = ''): SpecialField {
         shadowUnder(obj, group)
         up.add(k)
 
+        /*
+         * SPARKLES, on the trees only. Joe: *"these should have a sparkle
+         * effect around them as well."*
+         *
+         * `makeSparkle` is the island's own — the soft additive glow the tile
+         * flourish and the hatch both use — so a magic tree twinkles in the
+         * same visual language as everything else that is special here, rather
+         * than inventing a second kind of light.
+         *
+         * TINTED TO HER COLOUR, which is the one deliberate departure from
+         * `makeSparkle`'s warm golds: a pink tree throwing gold sparks reads as
+         * two unrelated effects, and the point of the sparkle is to say THIS
+         * ONE IS HERS. The sprite is recoloured after construction rather than
+         * by adding a parameter, so nothing that already calls it moves.
+         *
+         * They orbit rather than burst — a burst is a moment and this is a
+         * standing property of the object. `update` below turns them.
+         */
+        if (spec.kind === 'tree') {
+          const paint = colourById(p.colour ?? DEFAULT_COLOUR)?.hex ?? '#ffffff'
+          const halo = new THREE.Group()
+          halo.name = 'sparkles'
+          const box = new THREE.Box3().setFromObject(obj)
+          const top = box.max.y - box.min.y
+          for (let i = 0; i < SPARKS_PER_TREE; i++) {
+            const s = makeSparkle(i)
+            s.material.color.set(paint)
+            /* Spread over the canopy, not the trunk: the top two thirds. */
+            s.userData.turn = (i / SPARKS_PER_TREE) * Math.PI * 2
+            s.userData.ring = 0.34 + (i % 3) * 0.14
+            s.userData.lift = top * (0.42 + ((i % 5) / 5) * 0.5)
+            s.userData.bob = 0.05 + (i % 4) * 0.02
+            halo.add(s)
+          }
+          halo.position.copy(obj.position)
+          group.add(halo)
+          haloes.push(halo)
+        }
+
         blocks.push({
           x: obj.position.x, z: obj.position.z,
           r: footprintBelow(obj, WALKING_HEIGHT),
@@ -214,5 +371,29 @@ export function createSpecialField(base = ''): SpecialField {
     obstacles: () => blocks.map((b) => ({ ...b })),
     clutter: () => decor.map((d) => ({ ...d })),
     standing: () => [...up],
+
+    update(_dt, t) {
+      /*
+       * Orbit and bob. The scene clock drives it, so every halo on the island
+       * turns in step and none of them needs its own accumulator to drift.
+       * Each sprite keeps its own phase, ring and lift, so a halo reads as a
+       * scatter of lights rather than a rotating necklace.
+       */
+      for (const halo of haloes) {
+        for (const s of halo.children) {
+          const turn = (s.userData.turn as number) + t * 0.55
+          const ring = s.userData.ring as number
+          s.position.set(
+            Math.cos(turn) * ring,
+            (s.userData.lift as number) + Math.sin(t * 1.7 + turn) * (s.userData.bob as number),
+            Math.sin(turn) * ring,
+          )
+          /* Twinkle: never fully out, or they read as flickering rather than
+           * as light. */
+          const sprite = s as THREE.Sprite
+          sprite.material.opacity = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1 + turn * 2))
+        }
+      }
+    },
   }
 }

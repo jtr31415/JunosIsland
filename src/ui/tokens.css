@@ -256,6 +256,38 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
   margin-bottom: 0;
 }
 
+/*
+ * The paint she picks for a special item, before she puts it down.
+ *
+ * Circles of the colour itself and nothing else — no labels. She is six, the
+ * swatch IS the word, and a row of eight named buttons would be a reading test
+ * standing between her and a reward she has done a hundred pages of work for.
+ * The chosen one is ringed rather than merely brightened, because a ring reads
+ * at a glance on a tablet held at arm's length and a brightness change does not.
+ */
+.gift-colours {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  justify-content: center;
+  margin: .35rem 0 .1rem;
+}
+
+.gift-swatch {
+  width: clamp(2.2rem, 7vmin, 3.4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .55);
+  padding: 0;
+}
+
+.gift-swatch.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, .35), 0 0 14px 2px rgba(255, 255, 255, .55);
+  transform: scale(1.08);
+}
+
 .offer-tile {
   width: clamp(5.5rem, 17vmin, 9rem);
   aspect-ratio: 1;

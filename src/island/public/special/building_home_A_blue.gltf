@@ -15,7 +15,7 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "building_well_green"
+            "name" : "building_home_A_blue"
         }
     ],
     "materials" : [
@@ -32,7 +32,7 @@
     ],
     "meshes" : [
         {
-            "name" : "building_well_green",
+            "name" : "building_home_A_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -63,61 +63,61 @@
         {
             "bufferView" : 0,
             "componentType" : 5126,
-            "count" : 1187,
+            "count" : 1540,
             "max" : [
-                0.3368363678455353,
-                0.8260108828544617,
-                0.3753618001937866
+                0.3959798812866211,
+                0.9300001263618469,
+                0.385000079870224
             ],
             "min" : [
-                -0.31495729088783264,
-                -1.611560833225667e-06,
-                -0.3753618001937866
+                -0.39597994089126587,
+                -2.086162709247219e-08,
+                -0.46865156292915344
             ],
             "type" : "VEC3"
         },
         {
             "bufferView" : 1,
             "componentType" : 5126,
-            "count" : 1187,
+            "count" : 1540,
             "type" : "VEC2"
         },
         {
             "bufferView" : 2,
             "componentType" : 5126,
-            "count" : 1187,
+            "count" : 1540,
             "type" : "VEC3"
         },
         {
             "bufferView" : 3,
             "componentType" : 5123,
-            "count" : 2178,
+            "count" : 3033,
             "type" : "SCALAR"
         }
     ],
     "bufferViews" : [
         {
             "buffer" : 0,
-            "byteLength" : 14244,
+            "byteLength" : 18480,
             "byteOffset" : 0,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 9496,
-            "byteOffset" : 14244,
+            "byteLength" : 12320,
+            "byteOffset" : 18480,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 14244,
-            "byteOffset" : 23740,
+            "byteLength" : 18480,
+            "byteOffset" : 30800,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 4356,
-            "byteOffset" : 37984,
+            "byteLength" : 6066,
+            "byteOffset" : 49280,
             "target" : 34963
         }
     ],
@@ -129,8 +129,8 @@
     ],
     "buffers" : [
         {
-            "byteLength" : 42340,
-            "uri" : "building_well_green.bin"
+            "byteLength" : 55348,
+            "uri" : "building_home_A_blue.bin"
         }
     ]
 }

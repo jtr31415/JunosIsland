@@ -29,8 +29,8 @@ import * as THREE from 'three'
  */
 const SIZES: Record<string, [number, number, number]> = {
   building_castle_blue: [1.98, 3.98, 2.26],
-  building_well_green: [0.65, 0.83, 0.75],
-  building_home_A_red: [0.79, 0.93, 0.85],
+  building_well_blue: [0.65, 0.83, 0.75],
+  building_home_A_blue: [0.79, 0.93, 0.85],
 }
 const dead = vi.hoisted(() => new Set<string>())
 
@@ -204,7 +204,7 @@ describe('a special stands where she put it', () => {
   it('sits ON a sloped surface rather than at zero', async () => {
     const f = createSpecialField()
     await f.sync([{ at: { q: 1, r: 0 }, id: 'well' }], HEX, sloped)
-    const model = f.group.children.find((c) => c.name === 'building_well_green')
+    const model = f.group.children.find((c) => c.name === 'building_well_blue')
     expect(model?.position.y).toBeCloseTo(0.42, 6)
   })
 
@@ -233,7 +233,7 @@ describe('a special stands where she put it', () => {
    * that will not fetch costs that model and never the ones after it.
    */
   it('loses only the one that will not load', async () => {
-    dead.add('building_well_green')
+    dead.add('building_well_blue')
     const f = createSpecialField()
     await f.sync([
       { at: { q: 1, r: 0 }, id: 'well' },
@@ -251,14 +251,18 @@ describe('a special stands where she put it', () => {
     expect(f.group.children.some((c) => c.name === 'building_castle_blue')).toBe(true)
   })
 
-  /* The groves are catalogued and not yet drawn. They must be silently skipped
-   * rather than fetched as `special/blossom.gltf`, which does not exist. */
-  it('does not try to fetch a grove as a building', async () => {
-    const grove = SPECIALS.find((s) => s.kind === 'grove')
+  /* A tree gets a halo of sparkles and a building does not — Joe asked for the
+   * effect on the trees specifically. */
+  it('gives a tree a halo of sparkles and a building none', async () => {
+    const tree = SPECIALS.find(x => x.kind === 'tree')
     const f = createSpecialField()
-    await f.sync([{ at: { q: 1, r: 0 }, id: grove?.id ?? '' }], HEX, flat)
-    expect(f.group.children).toHaveLength(0)
-    expect(f.obstacles()).toHaveLength(0)
+    await f.sync([
+      { at: { q: 1, r: 0 }, id: tree?.id ?? '', colour: 'pink' },
+      { at: { q: 2, r: 0 }, id: 'castle', colour: 'pink' },
+    ], HEX, flat)
+    const haloes = f.group.children.filter(c => c.name === 'sparkles')
+    expect(haloes).toHaveLength(1)
+    expect(haloes[0]?.children.length).toBeGreaterThan(4)
   })
 })
 

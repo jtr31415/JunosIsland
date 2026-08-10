@@ -103,15 +103,17 @@ describe('every special item has a model on disk', () => {
     expect(existsSync(resolve(PUBLIC, 'special/hexagons_medieval.png'))).toBe(true)
   })
 
-  /* A grove is a tree retint and has no file of its own. If one ever gains a
-   * `kind` of 'building' by a slip, the test above starts asking for a model
-   * that was never meant to exist — so the split is asserted rather than
-   * assumed. */
-  it('expects no file for a grove', () => {
-    const groves = SPECIALS.filter(s => s.kind === 'grove')
-    expect(groves.length).toBeGreaterThan(0)
-    for (const g of groves) {
-      expect(existsSync(resolve(PUBLIC, `special/${g.model}.gltf`))).toBe(false)
-    }
+  /*
+   * A TREE HAS A MODEL — it is not a retint of nothing. Both trees on the
+   * ladder ship into special/ with their own atlas, because trees_A_large also
+   * lives in props/ where only the _Summer palette is shipped, and Tree_4_C
+   * lives in forest/ with a third atlas again. This folder is self-contained on
+   * purpose, so this asserts it actually is.
+   */
+  it('ships both trees and the forest atlas they sample', () => {
+    const trees = SPECIALS.filter(s => s.kind === 'tree')
+    expect(trees.length).toBeGreaterThan(0)
+    expect(missing(trees.map(s => s.model), m => `special/${m}.gltf`)).toEqual([])
+    expect(existsSync(resolve(PUBLIC, 'special/forest_texture.png'))).toBe(true)
   })
 })

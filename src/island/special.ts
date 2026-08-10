@@ -76,10 +76,10 @@ export interface Special {
   id: string
   /** What she is told it is. UK English, and no capital unless it is a name. */
   label: string
-  kind: 'building' | 'grove'
+  kind: 'building' | 'tree'
   /**
    * For a building, the KayKit basename under `public/special/`.
-   * For a grove, the palette id the tree retint is keyed by.
+   * For a tree, the same — the pack basename; its foliage is repainted.
    *
    * THE COLOUR IS PART OF THE BASENAME, and that is the pack's doing rather
    * than a decision: the twenty-seven buildings exist only in blue, green, red
@@ -128,22 +128,61 @@ export interface Special {
  * >>> shrinks; it should not be left disagreeing with itself.
  */
 export const SPECIALS: readonly Special[] = [
-  { id: 'well', label: 'a wishing well', kind: 'building', model: 'building_well_green' },
-  { id: 'grove-blossom', label: 'a blossom grove', kind: 'grove', model: 'blossom' },
-  { id: 'home-a', label: 'a little house', kind: 'building', model: 'building_home_A_red' },
-  { id: 'shrine', label: 'a quiet shrine', kind: 'building', model: 'building_shrine_green' },
-  { id: 'grove-amber', label: 'an amber wood', kind: 'grove', model: 'amber' },
-  { id: 'windmill', label: 'a windmill', kind: 'building', model: 'building_windmill_yellow' },
-  { id: 'home-b', label: 'a bigger house', kind: 'building', model: 'building_home_B_red' },
-  { id: 'grove-violet', label: 'a violet wood', kind: 'grove', model: 'violet' },
-  { id: 'watermill', label: 'a watermill', kind: 'building', model: 'building_watermill_green' },
-  { id: 'market', label: 'a market', kind: 'building', model: 'building_market_yellow' },
-  { id: 'grove-frost', label: 'a frost wood', kind: 'grove', model: 'frost' },
+  { id: 'well', label: 'a wishing well', kind: 'building', model: 'building_well_blue' },
+  { id: 'magic-tree', label: 'a magic tree', kind: 'tree', model: 'Tree_4_C_Color1' },
+  { id: 'home-a', label: 'a little house', kind: 'building', model: 'building_home_A_blue' },
+  { id: 'shrine', label: 'a quiet shrine', kind: 'building', model: 'building_shrine_blue' },
+  { id: 'magic-forest', label: 'a magic forest', kind: 'tree', model: 'trees_A_large' },
+  { id: 'windmill', label: 'a windmill', kind: 'building', model: 'building_windmill_blue' },
+  { id: 'home-b', label: 'a bigger house', kind: 'building', model: 'building_home_B_blue' },
+  { id: 'watermill', label: 'a watermill', kind: 'building', model: 'building_watermill_blue' },
+  { id: 'market', label: 'a market', kind: 'building', model: 'building_market_blue' },
   { id: 'church', label: 'a little church', kind: 'building', model: 'building_church_blue' },
-  { id: 'tavern', label: 'an inn', kind: 'building', model: 'building_tavern_yellow' },
   { id: 'townhall', label: 'a town hall', kind: 'building', model: 'building_townhall_blue' },
   { id: 'castle', label: 'the castle', kind: 'building', model: 'building_castle_blue' },
 ]
+
+/**
+ * THE COLOURS SHE MAY PAINT ONE, and the two Joe named are not decoration.
+ *
+ * *"i would like to give the player the ability to change from a colour range
+ * after winning the item, including pink and purple."* Pink and purple are on
+ * the list because he asked for them by name; the rest are chosen to span the
+ * wheel so that two items side by side never read as the same colour badly
+ * matched.
+ *
+ * These are TARGET HUES, not fills. `recolour.ts` keeps each texel's own
+ * lightness and takes only hue and saturation from here, so the shading the
+ * artist painted survives and a "pink" castle is a castle in pink paint rather
+ * than a pink castle-shaped hole. That is why every entry is a mid-tone: a
+ * near-black or near-white target has almost no hue to give.
+ *
+ * `default` is what an item wears before she chooses, and what a save written
+ * without a colour reads as.
+ */
+export interface SpecialColour {
+  id: string
+  label: string
+  hex: string
+}
+
+export const SPECIAL_COLOURS: readonly SpecialColour[] = [
+  { id: 'pink', label: 'pink', hex: '#ec4899' },
+  { id: 'purple', label: 'purple', hex: '#8b5cf6' },
+  { id: 'blue', label: 'blue', hex: '#2580be' },
+  { id: 'green', label: 'green', hex: '#3f923b' },
+  { id: 'gold', label: 'gold', hex: '#f0a63c' },
+  { id: 'red', label: 'red', hex: '#d22227' },
+  { id: 'teal', label: 'teal', hex: '#14b8a6' },
+  { id: 'white', label: 'snow', hex: '#dfe6ee' },
+]
+
+export const DEFAULT_COLOUR = 'blue'
+
+/** By id, for the save's read path and the renderer. Null for an unknown id. */
+export function colourById(id: string): SpecialColour | null {
+  return SPECIAL_COLOURS.find((c) => c.id === id) ?? null
+}
 
 /** By id, for the save's read path and the renderer. Null for an unknown id. */
 export function specialById(id: string): Special | null {
@@ -154,6 +193,14 @@ export function specialById(id: string): Special | null {
 export interface PlacedSpecial {
   at: Axial
   id: string
+  /**
+   * The colour she painted it. Absent on saves written before she could.
+   *
+   * Stored per PLACED item rather than per special, because two magic trees are
+   * two different trees — she may want a pink one by the well and a purple one
+   * at the far end, and the ladder gives her more than one of nothing.
+   */
+  colour?: string
 }
 
 /**
@@ -277,8 +324,14 @@ export function siteableFor(f: Flow): readonly Axial[] {
  * nothing and, importantly, keeps the choice. The child is never punished for a
  * mis-tap."*
  */
-export function siteSpecial(f: Flow, a: Axial): Flow {
+export function siteSpecial(f: Flow, a: Axial, colour = DEFAULT_COLOUR): Flow {
   const next = nextSpecial(f)
   if (!next || !canSiteSpecial(f, a)) return f
-  return { ...f, specials: [...f.specials, { at: { q: a.q, r: a.r }, id: next.id }] }
+  /* An unknown colour falls back rather than being stored — a save is data and
+   * a renderer asked for '#undefined' draws nothing at all. */
+  const paint = colourById(colour) ? colour : DEFAULT_COLOUR
+  return {
+    ...f,
+    specials: [...f.specials, { at: { q: a.q, r: a.r }, id: next.id, colour: paint }],
+  }
 }

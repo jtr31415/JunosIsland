@@ -15,11 +15,11 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "building_windmill_top_fan_yellow",
+            "name" : "building_windmill_top_fan_blue",
             "translation" : [
                 -7.62939453125e-06,
                 0.27165576815605164,
-                0.3321409225463867
+                0.3321404457092285
             ]
         },
         {
@@ -27,7 +27,7 @@
                 0
             ],
             "mesh" : 1,
-            "name" : "building_windmill_top_yellow",
+            "name" : "building_windmill_top_blue",
             "translation" : [
                 0,
                 0.685367226600647,
@@ -39,7 +39,7 @@
                 1
             ],
             "mesh" : 2,
-            "name" : "building_windmill_yellow"
+            "name" : "building_windmill_blue"
         }
     ],
     "materials" : [
@@ -56,7 +56,7 @@
     ],
     "meshes" : [
         {
-            "name" : "building_windmill_top_fan_yellow",
+            "name" : "building_windmill_top_fan_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -70,7 +70,7 @@
             ]
         },
         {
-            "name" : "building_windmill_top_yellow",
+            "name" : "building_windmill_top_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -84,7 +84,7 @@
             ]
         },
         {
-            "name" : "building_windmill_yellow",
+            "name" : "building_windmill_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -298,7 +298,7 @@
     "buffers" : [
         {
             "byteLength" : 141680,
-            "uri" : "building_windmill_yellow.bin"
+            "uri" : "building_windmill_blue.bin"
         }
     ]
 }

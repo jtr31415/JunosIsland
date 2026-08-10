@@ -15,24 +15,24 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "building_tavern_yellow"
+            "name" : "Tree_4_C_Color1"
         }
     ],
     "materials" : [
         {
-            "name" : "hexagons_medieval",
+            "name" : "forest",
             "pbrMetallicRoughness" : {
                 "baseColorTexture" : {
                     "index" : 0
                 },
                 "metallicFactor" : 0,
-                "roughnessFactor" : 0.5
+                "roughnessFactor" : 0.6000000238418579
             }
         }
     ],
     "meshes" : [
         {
-            "name" : "building_tavern_yellow",
+            "name" : "Tree_4_C_Color1",
             "primitives" : [
                 {
                     "attributes" : {
@@ -55,69 +55,69 @@
     "images" : [
         {
             "mimeType" : "image/png",
-            "name" : "hexagons_medieval",
-            "uri" : "hexagons_medieval.png"
+            "name" : "forest_texture",
+            "uri" : "forest_texture.png"
         }
     ],
     "accessors" : [
         {
             "bufferView" : 0,
             "componentType" : 5126,
-            "count" : 4778,
+            "count" : 789,
             "max" : [
-                0.5767492055892944,
-                1.3966469764709473,
-                0.6300007104873657
+                2.004253625869751,
+                10.417509078979492,
+                1.3217493295669556
             ],
             "min" : [
-                -0.5949788689613342,
-                -3.0875205538904993e-06,
-                -0.7023168802261353
+                -1.7309060096740723,
+                -0.3565221428871155,
+                -1.5473430156707764
             ],
             "type" : "VEC3"
         },
         {
             "bufferView" : 1,
             "componentType" : 5126,
-            "count" : 4778,
+            "count" : 789,
             "type" : "VEC2"
         },
         {
             "bufferView" : 2,
             "componentType" : 5126,
-            "count" : 4778,
+            "count" : 789,
             "type" : "VEC3"
         },
         {
             "bufferView" : 3,
             "componentType" : 5123,
-            "count" : 8976,
+            "count" : 2946,
             "type" : "SCALAR"
         }
     ],
     "bufferViews" : [
         {
             "buffer" : 0,
-            "byteLength" : 57336,
+            "byteLength" : 9468,
             "byteOffset" : 0,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 38224,
-            "byteOffset" : 57336,
+            "byteLength" : 6312,
+            "byteOffset" : 9468,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 57336,
-            "byteOffset" : 95560,
+            "byteLength" : 9468,
+            "byteOffset" : 15780,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 17952,
-            "byteOffset" : 152896,
+            "byteLength" : 5892,
+            "byteOffset" : 25248,
             "target" : 34963
         }
     ],
@@ -129,8 +129,8 @@
     ],
     "buffers" : [
         {
-            "byteLength" : 170848,
-            "uri" : "building_tavern_yellow.bin"
+            "byteLength" : 31140,
+            "uri" : "Tree_4_C_Color1.bin"
         }
     ]
 }

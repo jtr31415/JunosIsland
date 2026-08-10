@@ -15,7 +15,7 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "building_home_B_red"
+            "name" : "building_home_B_blue"
         }
     ],
     "materials" : [
@@ -32,7 +32,7 @@
     ],
     "meshes" : [
         {
-            "name" : "building_home_B_red",
+            "name" : "building_home_B_blue",
             "primitives" : [
                 {
                     "attributes" : {
@@ -130,7 +130,7 @@
     "buffers" : [
         {
             "byteLength" : 82120,
-            "uri" : "building_home_B_red.bin"
+            "uri" : "building_home_B_blue.bin"
         }
     ]
 }

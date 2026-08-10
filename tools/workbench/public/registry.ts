@@ -222,17 +222,18 @@ export function buildCatalogue(): Entry[] {
    * `castle` here would put a name in the drift report that no loader has ever
    * seen and would report `building_castle_blue.gltf` as a file nobody uses.
    *
-   * The groves are deliberately absent: they are a tree RETINT rather than a
-   * model, so they have no file for this gallery to show or for the drift
-   * report to look for. The trees they will recolour are already listed by the
-   * props gallery, which owns that pack.
+   * THE TREES ARE LISTED TOO, and they are real models rather than retints.
+   * `Tree_4_C_Color1` and `trees_A_large` are copied into `public/special/`
+   * with their own atlases. Both also exist under `forest/` and `props/`, and
+   * that is not a duplicate listing: the props gallery names the ones the
+   * ISLAND dresses itself with, and these are the ones SHE is given. Same
+   * geometry, two different jobs, and the drift report wants to see both.
    *
    * `used` carries the ladder position, because that is the fact Joe is
    * actually deciding on when he looks at one: not "is this a nice windmill"
    * but "is this the right thing to be given seventh".
    */
   SPECIALS.forEach((s, i) => {
-    if (s.kind !== 'building') return
     m.set(s.model, {
       id: s.model,
       gallery: 'special',

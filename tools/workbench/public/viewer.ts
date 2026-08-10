@@ -59,7 +59,7 @@ import meadowDay from '../../../src/island/lighting/presets/meadow-day.json'
 import { createPropField } from '../../../src/island/world/props'
 import { createSpecialField } from '../../../src/island/world/specials'
 import { NATIVE_HEX_SIZE } from '../../../src/island/world/mountains'
-import { SPECIALS } from '../../../src/island/special'
+import { SPECIALS, SPECIAL_COLOURS, DEFAULT_COLOUR } from '../../../src/island/special'
 import { loadTileModels } from '../../../src/island/world/tiles'
 import type { RenderKind, Season } from '../../../src/island/world/tiles'
 import { createSetAtlas } from '../../../src/island/variants/atlas'
@@ -274,12 +274,12 @@ const loadProp = (id: string, grey: boolean): Promise<THREE.Object3D> => props.l
  * her island — which is the whole question for the castle, the one model in the
  * pack big enough to be cut down.
  */
-async function loadSpecial(model: string): Promise<THREE.Object3D> {
+async function loadSpecial(model: string, colour: string): Promise<THREE.Object3D> {
   const entry = SPECIALS.find(s => s.model === model)
   if (!entry) throw new Error(`no special deals ${model}`)
   const field = createSpecialField()
   await field.sync(
-    [{ at: { q: 0, r: 0 }, id: entry.id }],
+    [{ at: { q: 0, r: 0 }, id: entry.id, colour }],
     NATIVE_HEX_SIZE,
     { heightAt: () => 0, groundAt: () => 'green' },
   )
@@ -1227,7 +1227,7 @@ function build(id: string): Promise<THREE.Object3D> {
   if (gallery === 'assembled') return loadAssembled(id)
   if (gallery === 'species') return loadPet(id, $<HTMLSelectElement>('#setSelect').value)
   if (gallery === 'tiles') return loadTile(id, $<HTMLSelectElement>('#seasonSelect').value as Season)
-  if (gallery === 'special') return loadSpecial(id)
+  if (gallery === 'special') return loadSpecial(id, $<HTMLSelectElement>('#paintSelect').value)
   return loadProp(id, $<HTMLInputElement>('#greyToggle').checked)
 }
 
@@ -1687,6 +1687,7 @@ function setGallery(next: Gallery): void {
   $('#seasonPick').hidden = next !== 'tiles'
   $('#greyPick').hidden = next !== 'props'
   $('#anatomyPick').hidden = next !== 'anatomy'
+  $('#paintPick').hidden = next !== 'special'
   $('#explodePick').hidden = next !== 'anatomy'
   /* Which original the new animal stands beside. Only this gallery pairs an
    * assembly with a pack model, so only this gallery gets the picker. */
@@ -1777,6 +1778,7 @@ $('#besideSelect').onchange = () => void select(picked)
 $('#setSelect').onchange = () => void select(picked)
 $('#seasonSelect').onchange = () => void select(picked)
 $('#greyToggle').onchange = () => void select(picked)
+$('#paintSelect').onchange = () => void select(picked)
 
 window.addEventListener('keydown', e => {
   if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return
@@ -1818,6 +1820,17 @@ async function boot(): Promise<void> {
     select$.append(option)
   }
 
+  /* The paints a child may choose, off `SPECIAL_COLOURS` for the same reason
+   * the sets come off `SETS`: a colour Joe approves on this page has to be a
+   * colour the game can actually deal her. */
+  const paints = $<HTMLSelectElement>('#paintSelect')
+  for (const c of SPECIAL_COLOURS) {
+    const option = document.createElement('option')
+    option.value = c.id
+    option.textContent = c.label
+    option.selected = c.id === DEFAULT_COLOUR
+    paints.append(option)
+  }
   /* The 24 pack animals, off `ANATOMY_SPECIES` rather than typed into the HTML,
    * so the dropdown cannot fall behind what is on disk. */
   const animals = $<HTMLSelectElement>('#speciesSelect')
