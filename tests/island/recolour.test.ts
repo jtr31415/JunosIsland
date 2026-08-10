@@ -303,3 +303,66 @@ describe('two regions of one atlas are cached apart', () => {
     expect(Array.from(strip.px)).not.toEqual(Array.from(leaves.px))
   })
 })
+
+/**
+ * THE STRIP MUST COVER EVERY BUILDING, not just the one it was measured from.
+ *
+ * Joe, playing: *"some bleed through from the orignal blue on the shrine, the
+ * mill and particularly badly on the townhall."* The rectangle had been taken
+ * off `building_home_A` alone, so any model whose colour reached outside it kept
+ * its original blue there — and the townhall reaches furthest.
+ *
+ * The per-model ranges below were measured by diffing each building's blue and
+ * red exports, which differ only in where their UVs point. The red files are not
+ * in the repo (they are pulled from `Assets/` when needed), so this pins the
+ * CONSTANT against those measurements rather than re-deriving them: shrink the
+ * rectangle and the bleed comes back, and this says so by name.
+ */
+describe('the building strip covers every building on the ladder', () => {
+  /** model → the u and v extent of its team-colour texels, measured. */
+  const MEASURED: Record<string, { u: [number, number]; v: [number, number] }> = {
+    well: { u: [35, 92], v: [831, 992] },
+    home_A: { u: [31, 96], v: [831, 992] },
+    home_B: { u: [31, 96], v: [831, 992] },
+    shrine: { u: [32, 87], v: [812, 967] },
+    windmill: { u: [36, 91], v: [808, 935] },
+    church: { u: [17, 89], v: [787, 992] },
+    townhall: { u: [17, 89], v: [787, 992] },
+    castle: { u: [44, 84], v: [816, 993] },
+  }
+
+  const rect = BUILDING_STRIP as { kind: 'rect'; x: number; y: number; w: number; h: number }
+
+  it('is a rectangle, and contains every model\'s colour', () => {
+    expect(rect.kind).toBe('rect')
+    for (const [model, m] of Object.entries(MEASURED)) {
+      expect(rect.x, `${model} left`).toBeLessThanOrEqual(m.u[0])
+      expect(rect.x + rect.w - 1, `${model} right`).toBeGreaterThanOrEqual(m.u[1])
+      expect(rect.y, `${model} top`).toBeLessThanOrEqual(m.v[0])
+      expect(rect.y + rect.h - 1, `${model} bottom`).toBeGreaterThanOrEqual(m.v[1])
+    }
+  })
+
+  /*
+   * The other half, and the reason the rectangle is not simply the union of
+   * everything. Fifteen texels under u 128 are SHARED by the blue and red
+   * exports — #68a7d4, #6dafd8, #7bc1e2 at v 303..367 — which is the mill pond
+   * and the well's water. Blue in life, blue in every colourway. A rectangle
+   * drawn round the full union catches them and turns the well's water pink.
+   */
+  it('stops short of the water, which is blue in every colourway', () => {
+    expect(rect.y).toBeGreaterThan(367)
+  })
+
+  /* And it must never reach the next colourway along: red starts at u 159. */
+  it('never reaches another colourway\'s strip', () => {
+    expect(rect.x + rect.w).toBeLessThanOrEqual(159)
+  })
+
+  it('leaves the well\'s water alone when the well is painted', () => {
+    const a = atlas('hexagons_medieval.png')
+    const water = at(a, 63, 303)
+    repaint(a.px, a.w, a.h, BUILDING_STRIP, PINK)
+    expect(at(a, 63, 303)).toEqual(water)
+  })
+})

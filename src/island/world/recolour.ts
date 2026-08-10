@@ -66,11 +66,49 @@ export type Region =
   | { kind: 'foliage' }
 
 /**
- * The blue colourway's patch, measured from all four files rather than read off
- * the PNG by eye. Repainting this is repainting every building at once.
+ * The blue colourway's patch — measured across EVERY building on the ladder.
+ *
+ * THE FIRST VERSION WAS MEASURED FROM ONE MODEL AND WAS TOO SMALL. It came from
+ * `building_home_A` alone (u 31..96, v 831..992), and every building whose
+ * colour reaches outside that kept its original blue there. Joe, playing:
+ * *"some bleed through from the orignal blue on the shrine, the mill and
+ * particularly badly on the townhall."* Measured afterwards, that is exactly
+ * what the files say:
+ *
+ *     well        u 35..92   v 831..992   (inside — and he did not report it)
+ *     home_A/B    u 31..96   v 831..992   (inside — the one it was measured on)
+ *     shrine      u 32..87   v 812..967   — 19 rows above the old top
+ *     windmill    u 36..91   v 808..935   — 23 rows above
+ *     church      u 17..89   v 787..992   — 44 rows above AND 14 columns left
+ *     townhall    u 17..89   v 787..992   — the same, and the worst of them
+ *     castle      u 44..84   v 816..993
+ *
+ * The lesson is the general one this project keeps paying for: a constant
+ * derived from ONE sample is a guess wearing a measurement's clothes.
+ *
+ * ## Why this rectangle and not the union of everything
+ *
+ * Two things are deliberately outside it.
+ *
+ * **Anything at u >= 128 is another colourway's strip** — red at 159, yellow at
+ * 287, green at 415 — and must never move. The watermill looks like it breaks
+ * that (220 texels differ between its blue and red exports, sprawling to u 874)
+ * but the far ones are `#a05f48` timber and `#9aa6ac` stone: its red export is a
+ * slightly different MESH, not a different paint. Repainting those would strip
+ * the colour off its walls.
+ *
+ * **Anything below v 768 is water.** Fifteen texels under u 128 are SHARED by
+ * the blue and red exports — `#68a7d4`, `#6dafd8`, `#7bc1e2`, all at v 303..367
+ * — which is the mill pond and the well's water: blue in life, and blue in
+ * every colourway. A rectangle drawn round the full union would have caught
+ * them and turned the well's water pink.
+ *
+ * Measured against all nine buildings, this rectangle covers 738 of the 743
+ * team-colour texels and catches ZERO shared ones. The five it misses are the
+ * watermill's, sitting among that water, and they are better left alone.
  */
 export const BUILDING_STRIP: Region =
-  { kind: 'rect', x: 31, y: 831, w: 66, h: 162 }
+  { kind: 'rect', x: 17, y: 768, w: 89, h: 256 }
 
 export const FOLIAGE: Region = { kind: 'foliage' }
 

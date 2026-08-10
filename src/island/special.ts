@@ -114,17 +114,19 @@ export interface Special {
  * gallery: *"i'd also like to change the order of the rewards. tree first, then
  * well, drop the market."*
  *
- * **NOTHING HERE IS RELIGIOUS, and that is now a rule rather than an accident.**
- * Joe: *"we need to rename shrine. Juno's school is Church of Wales, lets not
- * provoke weird conversations."* Two things followed from looking at the models
- * rather than at their filenames. The "shrine" is not a shrine at all — it is a
- * stack of standing stones with candles round it and a gem on top — so it is
- * simply named for what it is, the Candle Stones. And the CHURCH was the real
- * instance of what he was guarding against: `building_church` carries a plain
- * cross on its spire, which is a good deal more than a name. It is off the
- * ladder and its model is deleted. The pack has plenty of unused non-military
- * buildings if a tenth rung is wanted back — stables, workshop, blacksmith,
- * tent, tower — and that is his pick to make, not one to be made for him.
+ * **THE NAMES STAY CLEAR OF DOCTRINE, and Joe drew the line himself.** He asked
+ * for the shrine to be renamed — *"Juno's school is Church of Wales, lets not
+ * provoke weird conversations"* — and looking at the model rather than its
+ * filename settled it easily: `building_shrine` is a stack of standing stones
+ * with candles round it and a gem on top, so it is named for what it is, the
+ * Candle Stones.
+ *
+ * The CHURCH was raised as the stronger case, because its model carries a plain
+ * cross on the spire. Joe looked and ruled: *"you can also reintroduce the
+ * church, give it a funky name. its not contentious."* So it is back, as the
+ * Bellfry — named for the one thing in it a six-year-old cares about, which is
+ * the bells. The line he is drawing is about NAMES, not about architecture, and
+ * that is his to draw.
  *
  * **THE NAMES ARE NAMES, not descriptions.** Joe, same message: *"we also need
  * to find more interesting names for them all, not just house etc."* So a
@@ -169,6 +171,7 @@ export const SPECIALS: readonly Special[] = [
   { id: 'windmill', label: 'the Windsong Mill', kind: 'building', model: 'building_windmill_blue' },
   { id: 'home-b', label: 'the Honeycake House', kind: 'building', model: 'building_home_B_blue' },
   { id: 'watermill', label: "the Otter's Mill", kind: 'building', model: 'building_watermill_blue' },
+  { id: 'church', label: 'the Bellfry', kind: 'building', model: 'building_church_blue' },
   { id: 'townhall', label: 'the Great Hall', kind: 'building', model: 'building_townhall_blue' },
   { id: 'castle', label: 'the Cloud Castle', kind: 'building', model: 'building_castle_blue' },
 ]
