@@ -58,6 +58,7 @@ import type { LightingPreset } from '../../../src/island/lighting'
 import meadowDay from '../../../src/island/lighting/presets/meadow-day.json'
 import { createPropField } from '../../../src/island/world/props'
 import { createSpecialField } from '../../../src/island/world/specials'
+import type { SpecialField } from '../../../src/island/world/specials'
 import { NATIVE_HEX_SIZE } from '../../../src/island/world/mountains'
 import { SPECIALS, SPECIAL_COLOURS, DEFAULT_COLOUR } from '../../../src/island/special'
 import { loadTileModels } from '../../../src/island/world/tiles'
@@ -202,6 +203,9 @@ renderer.setAnimationLoop(() => {
   const dt = clock.getDelta()
   lighting.update(dt)
   if (spinning) stand.rotation.y += dt * 0.5
+  /* The sparkles turn on the island; they turn here too, or what Joe judges
+   * is a still frame of a moving thing. */
+  specialField?.update(dt, clock.elapsedTime)
   controls.update()
   renderer.render(scene, camera)
   /* After the render, so a label sits on where the part was actually drawn. */
@@ -274,6 +278,17 @@ const loadProp = (id: string, grey: boolean): Promise<THREE.Object3D> => props.l
  * her island — which is the whole question for the castle, the one model in the
  * pack big enough to be cut down.
  */
+/**
+ * The field whose sparkles are on the turntable, if any.
+ *
+ * Kept at module scope for one reason: the haloes are ANIMATED, and what
+ * animates them is the field's own `update`, driven below by the same loop that
+ * spins the stand. A viewer that built the field, took its objects and let the
+ * field go would show twelve sprites frozen in a ring — which is not the
+ * effect, and would be approved or rejected on a false impression of it.
+ */
+let specialField: SpecialField | null = null
+
 async function loadSpecial(model: string, colour: string): Promise<THREE.Object3D> {
   const entry = SPECIALS.find(s => s.model === model)
   if (!entry) throw new Error(`no special deals ${model}`)
@@ -284,9 +299,38 @@ async function loadSpecial(model: string, colour: string): Promise<THREE.Object3
     { heightAt: () => 0, groundAt: () => 'green' },
   )
   const obj = field.group.children.find(c => c.name === model)
-  /* A blob shadow rides in the same group and is not the model. */
+  /* A blob shadow and a sparkle halo ride in the same group; neither is the
+   * model, and the model is what must exist for this to have worked. */
   if (!obj) throw new Error(`${model} did not arrive`)
-  return obj
+  specialField = field
+  applySparkles()
+
+  /*
+   * The group goes on the turntable rather than the bare model, because the
+   * SPARKLES are part of what Joe is judging and handing back the mesh alone
+   * would quietly drop them.
+   *
+   * THE BLOB SHADOW IS DROPPED, and that is a viewer decision rather than a
+   * game one. On the island it is a flat disc lying on the ground under the
+   * object, and it is right. Here there IS no ground: the disc floats at the
+   * model's feet against an empty background, and at this camera's low
+   * elevation it reads as a big dark dome hanging behind the trees. Seen, and
+   * mistaken for a bug in the sparkles until they were switched off and it was
+   * still there. Showing it would invite a verdict on something that does not
+   * happen in the game.
+   */
+  for (const child of [...field.group.children]) {
+    if (child.name === 'prop-shadow') field.group.remove(child)
+  }
+  return field.group
+}
+
+/** Joe's on/off switch, so the effect can be judged against its absence. */
+function applySparkles(): void {
+  const on = $<HTMLInputElement>('#sparkToggle').checked
+  for (const child of specialField?.group.children ?? []) {
+    if (child.name === 'sparkles') child.visible = on
+  }
 }
 
 /* --------------------------------------------------- the side-by-side --- */
@@ -1688,6 +1732,7 @@ function setGallery(next: Gallery): void {
   $('#greyPick').hidden = next !== 'props'
   $('#anatomyPick').hidden = next !== 'anatomy'
   $('#paintPick').hidden = next !== 'special'
+  $('#sparkPick').hidden = next !== 'special'
   $('#explodePick').hidden = next !== 'anatomy'
   /* Which original the new animal stands beside. Only this gallery pairs an
    * assembly with a pack model, so only this gallery gets the picker. */
@@ -1779,6 +1824,7 @@ $('#setSelect').onchange = () => void select(picked)
 $('#seasonSelect').onchange = () => void select(picked)
 $('#greyToggle').onchange = () => void select(picked)
 $('#paintSelect').onchange = () => void select(picked)
+$('#sparkToggle').onchange = () => applySparkles()
 
 window.addEventListener('keydown', e => {
   if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return

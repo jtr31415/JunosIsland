@@ -110,6 +110,27 @@ export interface Special {
  * the venue golden ceremonies relocate to."* It is the only entry here whose
  * position is argued rather than chosen.
  *
+ * **The tree is first, and the market is gone.** Joe, 10 August, looking at the
+ * gallery: *"i'd also like to change the order of the rewards. tree first, then
+ * well, drop the market."*
+ *
+ * **THE NAMES ARE NAMES, not descriptions.** Joe, same message: *"we also need
+ * to find more interesting names for them all, not just house etc."* So a
+ * building is not "a little house", it is the Toadstool Cottage. Two rules held
+ * while choosing them. They are read INSIDE a sentence — *"You have the
+ * Wishing Well! Tap where it should go."* — so each has to survive that frame.
+ * And they are flavour rather than reading practice: Juno is not asked to
+ * decode "Toadstool" to claim her reward, Fred says it and the panel shows it.
+ * If any of them should come down to her actual reading level, that is a data
+ * edit to this column and nothing else moves.
+ *
+ * >>> REORDERING THIS LIST CHANGES WHAT AN EXISTING CHILD IS OFFERED NEXT, and
+ * >>> that is safe today only because nothing has shipped. `nextSpecial` indexes
+ * >>> by how many she has SITED, so already-placed items keep their own ids and
+ * >>> are never disturbed — but a child who had placed two would find the third
+ * >>> rung had become a different object. Once this is live, treat the order the
+ * >>> way `PIPELINE_ORDER` is treated: append freely, reorder only deliberately.
+ *
  * >>> THE LIST IS PROVISIONAL AND THE RUNWAY IS LONG. Fifteen entries at
  * >>> `balance.special.every` is roughly two hundred and seventy rewards to the
  * >>> castle, which is a very long way. Shortening the ladder, or steepening it
@@ -128,18 +149,17 @@ export interface Special {
  * >>> shrinks; it should not be left disagreeing with itself.
  */
 export const SPECIALS: readonly Special[] = [
-  { id: 'well', label: 'a wishing well', kind: 'building', model: 'building_well_blue' },
-  { id: 'magic-tree', label: 'a magic tree', kind: 'tree', model: 'Tree_4_C_Color1' },
-  { id: 'home-a', label: 'a little house', kind: 'building', model: 'building_home_A_blue' },
-  { id: 'shrine', label: 'a quiet shrine', kind: 'building', model: 'building_shrine_blue' },
-  { id: 'magic-forest', label: 'a magic forest', kind: 'tree', model: 'trees_A_large' },
-  { id: 'windmill', label: 'a windmill', kind: 'building', model: 'building_windmill_blue' },
-  { id: 'home-b', label: 'a bigger house', kind: 'building', model: 'building_home_B_blue' },
-  { id: 'watermill', label: 'a watermill', kind: 'building', model: 'building_watermill_blue' },
-  { id: 'market', label: 'a market', kind: 'building', model: 'building_market_blue' },
-  { id: 'church', label: 'a little church', kind: 'building', model: 'building_church_blue' },
-  { id: 'townhall', label: 'a town hall', kind: 'building', model: 'building_townhall_blue' },
-  { id: 'castle', label: 'the castle', kind: 'building', model: 'building_castle_blue' },
+  { id: 'magic-tree', label: 'the Singing Tree', kind: 'tree', model: 'Tree_4_C_Color1' },
+  { id: 'well', label: 'the Wishing Well', kind: 'building', model: 'building_well_blue' },
+  { id: 'home-a', label: 'the Toadstool Cottage', kind: 'building', model: 'building_home_A_blue' },
+  { id: 'shrine', label: 'the Moonlit Shrine', kind: 'building', model: 'building_shrine_blue' },
+  { id: 'magic-forest', label: 'the Whispering Wood', kind: 'tree', model: 'trees_A_large' },
+  { id: 'windmill', label: 'the Windsong Mill', kind: 'building', model: 'building_windmill_blue' },
+  { id: 'home-b', label: 'the Honeycake House', kind: 'building', model: 'building_home_B_blue' },
+  { id: 'watermill', label: "the Otter's Mill", kind: 'building', model: 'building_watermill_blue' },
+  { id: 'church', label: 'the Bluebell Chapel', kind: 'building', model: 'building_church_blue' },
+  { id: 'townhall', label: 'the Great Hall', kind: 'building', model: 'building_townhall_blue' },
+  { id: 'castle', label: 'the Cloud Castle', kind: 'building', model: 'building_castle_blue' },
 ]
 
 /**

@@ -343,14 +343,28 @@ export function createSpecialField(base = ''): SpecialField {
           halo.name = 'sparkles'
           const box = new THREE.Box3().setFromObject(obj)
           const top = box.max.y - box.min.y
+          const across = Math.max(box.max.x - box.min.x, box.max.z - box.min.z)
           for (let i = 0; i < SPARKS_PER_TREE; i++) {
             const s = makeSparkle(i)
             s.material.color.set(paint)
+            /*
+             * SIZED AGAINST THE TREE, not left at `makeSparkle`'s own scale,
+             * and the difference is not subtle. That function sizes for the
+             * HATCH BURST — sprites of 0.18 to 0.46 units, thrown wide around a
+             * ceremony that fills the screen. `trees_A_large` is about 1.3
+             * units across in total, so the same sprites came out roughly a
+             * third the size of the whole model and buried it in a blue haze.
+             * Seen in the viewer; it read as fog, not as sparkle.
+             *
+             * Proportional, so the same rule suits a small clump and a tall
+             * single tree without a second constant.
+             */
+            s.scale.multiplyScalar((top * 0.075) / (s.userData.size as number))
             /* Spread over the canopy, not the trunk: the top two thirds. */
             s.userData.turn = (i / SPARKS_PER_TREE) * Math.PI * 2
-            s.userData.ring = 0.34 + (i % 3) * 0.14
+            s.userData.ring = across * (0.36 + (i % 3) * 0.09)
             s.userData.lift = top * (0.42 + ((i % 5) / 5) * 0.5)
-            s.userData.bob = 0.05 + (i % 4) * 0.02
+            s.userData.bob = top * (0.02 + (i % 4) * 0.008)
             halo.add(s)
           }
           halo.position.copy(obj.position)
