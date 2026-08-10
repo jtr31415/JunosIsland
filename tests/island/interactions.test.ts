@@ -11,6 +11,7 @@ import {
   pagesForEgg,
 } from '../../src/island/flow'
 import type { Flow } from '../../src/island/flow'
+import type { Hit } from '../../src/island/scene'
 import { count } from '../../src/island/world/grid'
 
 /**
@@ -43,6 +44,11 @@ function ports(over: Partial<InteractionPorts> = {}): InteractionPorts {
     greetFred: vi.fn(),
     bouncePet: vi.fn(),
     focusOn: vi.fn(),
+    /* Off by default: siting is a MODE the host turns on, so every test that
+     * is not about special items sees the island behaving exactly as before. */
+    sitingSpecial: () => false,
+    canSiteSpecial: () => false,
+    proposeSpecial: vi.fn(),
     say: vi.fn(),
     clearSay: vi.fn(),
     speak: vi.fn(),
@@ -671,5 +677,98 @@ describe('a governor diverts a tap, it never strands one (continued)', () => {
     const next = handleWorldTap({ ...f, phase: 'free' }, { kind: 'socket', axial: { q: 1, r: -1 } }, p)
     expect(next.phase).toBe('placing')
     expect(p.invite).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * SITING A SPECIAL ITEM — the wiring, which is where this project's bugs live.
+ *
+ * The rules are held in `special.test.ts` and the models in `specials.test.ts`.
+ * What no test on either side can see is whether a tap ever reaches them. Three
+ * features have shipped fully unit-tested and completely inert because the deps
+ * object connecting them to the game was pinned by nothing, and every M0/M1
+ * blocker was in this layer rather than in the flow machine or the renderers.
+ */
+describe('a tap that puts a special item down', () => {
+  const tile = (q: number, r: number): Hit => ({ kind: 'tile', axial: { q, r } })
+
+  it('proposes the hex she tapped, and does NOT place it', () => {
+    const propose = vi.fn()
+    const p = ports({
+      sitingSpecial: () => true, canSiteSpecial: () => true, proposeSpecial: propose,
+    })
+    const f = createFlow()
+    const next = handleWorldTap(f, tile(1, 0), p)
+
+    expect(propose).toHaveBeenCalledWith({ q: 1, r: 0 })
+    /*
+     * The load-bearing half. A special is "fixed, not movable" (Joe), and
+     * `picking.ts` answers a near-miss at an animal with whatever is under the
+     * ray — which falls through to the tile case. Placing here would cement a
+     * castle on the wrong hex forever, from a tap she did not mean to make.
+     */
+    expect(next).toBe(f)
+    expect(next.specials).toHaveLength(0)
+  })
+
+  it('does not pivot the camera while it is proposing', () => {
+    const p = ports({ sitingSpecial: () => true, canSiteSpecial: () => true })
+    handleWorldTap(createFlow(), tile(1, 0), p)
+    expect(p.focusOn).not.toHaveBeenCalled()
+  })
+
+  /*
+   * The mode is the whole reason looking at her own island is still safe.
+   * Merely HOLDING one must not turn every tile into a placement question —
+   * that is the complaint that took the maths round off the tile tap.
+   */
+  it('turns the island to look, exactly as before, when she is not siting', () => {
+    const propose = vi.fn()
+    const p = ports({
+      sitingSpecial: () => false, canSiteSpecial: () => true, proposeSpecial: propose,
+    })
+    handleWorldTap(createFlow(), tile(1, 0), p)
+    expect(propose).not.toHaveBeenCalled()
+    expect(p.focusOn).toHaveBeenCalledWith({ q: 1, r: 0 })
+  })
+
+  it('turns the island to look when the hex could not take it anyway', () => {
+    const propose = vi.fn()
+    const p = ports({
+      sitingSpecial: () => true, canSiteSpecial: () => false, proposeSpecial: propose,
+    })
+    handleWorldTap(createFlow(), tile(1, 0), p)
+    expect(propose).not.toHaveBeenCalled()
+    expect(p.focusOn).toHaveBeenCalledWith({ q: 1, r: 0 })
+  })
+
+  it('is still deaf while a challenge is open', () => {
+    const propose = vi.fn()
+    const p = ports({
+      challengeOpen: () => true,
+      sitingSpecial: () => true, canSiteSpecial: () => true, proposeSpecial: propose,
+    })
+    handleWorldTap(createFlow(), tile(1, 0), p)
+    expect(propose).not.toHaveBeenCalled()
+  })
+
+  /*
+   * A SOURCE ASSERTION, on the precedent of `retype.test.ts`'s `stageFor(null)`
+   * check. The three ports below are the entire connection between a tap and
+   * the feature; deleting the `proposeSpecial` line would leave every test in
+   * `special.test.ts` and `specials.test.ts` green and the feature unreachable,
+   * which is precisely how `main.ts` came to hardcode `stage: 1` and how
+   * `deal.ts` came to drop everything but three of its deps.
+   */
+  it('is actually wired into main.ts, not merely declared', () => {
+    const root = dirname(fileURLToPath(import.meta.url))
+    const src = readFileSync(resolve(root, '../../src/island/main.ts'), 'utf8')
+    expect(src).toContain('sitingSpecial:')
+    expect(src).toContain('canSiteSpecial:')
+    expect(src).toContain('proposeSpecial:')
+    /* And the two that make it visible and durable at all. */
+    expect(src).toContain('renderGift()')
+    expect(src).toContain('props.claim(')
+    expect(src).toContain('specials.sync(')
   })
 })

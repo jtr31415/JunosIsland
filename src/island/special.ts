@@ -1,0 +1,284 @@
+/**
+ * SPECIAL ITEMS — the long-horizon reward she is given and sites herself.
+ *
+ * Joe, 10 August 2026, specifying it: *"we set up a number of special items,
+ * eg coloured 'magic' forests and trees, the castle, and houses, etc. she gets
+ * them every say 15-20 rewards and can place them individually on the island,
+ * overriding what is there already, but not on water/coast/mountain tiles."*
+ * Then, answering the five questions this file's first draft raised:
+ *
+ *   1. *"we can collapse this to 'only on land'"* — and the coast collapses
+ *      with it, because in this build the beach is drawn on the WATER cell and
+ *      no land tile ever carries sand, so "water or coast" was one category all
+ *      along (`docs/HANDOFF.md` §6, the nineteen drawable neighbourhoods).
+ *   2. *"given the item, but we set the order in which they are available and
+ *      we somehow need to hint at whats coming in the future."*
+ *   3. A fixed ladder, not a draw — the same answer as 2.
+ *   4. *"id say fixed, not movable."*
+ *   5. *"home tile and unbuilt is offlimit."*
+ *
+ * ## THE WORD "ITEM" IS ALREADY TAKEN, AND NOT BY THESE
+ *
+ * `balance.pay.item` and `itemPay()` denominate the ECONOMY: one completed
+ * reading page or one answered sum is an "item", worth two units, and every
+ * price in the game is quoted in them. Joe's "special items" are a different
+ * thing entirely and conflating the two would be a genuine, expensive
+ * confusion — `specialsDue` reads rewards, and a reward costs sixty-odd items.
+ * So the code calls them SPECIALS throughout and never `item`. The child-facing
+ * words stay Joe's.
+ *
+ * ## WHY THERE IS ALMOST NO STATE HERE
+ *
+ * The obvious build gives `Flow` three fields — how many have been granted,
+ * which one is waiting to be placed, and where the placed ones are — and then
+ * has to keep the first two in step with the third on every transition. This
+ * project has paid for that shape twice: `flow.tileOffer` used to restate
+ * `tileTypeFor`'s conditions with a comment promising the two matched, and the
+ * album read "13 of 13" while the unlocker read 81% because two functions
+ * answered one question.
+ *
+ * So the ladder is DERIVED. `Flow` gains ONE field, `specials`, which is where
+ * the placed ones are; how many she is owed is a function of how many rewards
+ * she has taken, and WHICH one comes next is a function of how many she has
+ * already sited. There is no counter to keep in step and no grant to remember,
+ * which means:
+ *
+ *   - a special cannot be granted twice, or silently dropped between the grant
+ *     and the placement, because there is no moment of granting;
+ *   - brief §19 holds by construction rather than by care — `tilesEarned` only
+ *     rises and pets are never lost, so `specialsDue` can only rise, so one she
+ *     has been offered can never stop being offered;
+ *   - a save carrying nothing but the placed list round-trips exactly, and a
+ *     save from before this feature reads as "none placed, all owed", which is
+ *     the correct and generous answer for a child who has been playing for a
+ *     month already.
+ *
+ * The one thing derivation costs: she can accumulate several waiting at once if
+ * she does not site them. That is a feature and not a leak — they are hers the
+ * moment she earns them, and `waiting` says how many are stacked up.
+ */
+import { balance } from './balance'
+import type { Flow } from './flow'
+import type { Axial } from './world/hex'
+import { key } from './world/hex'
+import { tileAt } from './world/grid'
+
+/**
+ * What a special IS, at the point where the game deals with it.
+ *
+ * `model` is deliberately a bare basename rather than a path or a URL: the
+ * renderer owns where the files live and this table is loaded by the pure
+ * layer, by the hint page and (one day) by the asset viewer, none of which
+ * agree about base paths.
+ */
+export interface Special {
+  /** Stable identity. SAVED, so it may never be renamed. */
+  id: string
+  /** What she is told it is. UK English, and no capital unless it is a name. */
+  label: string
+  kind: 'building' | 'grove'
+  /**
+   * For a building, the KayKit basename under `public/special/`.
+   * For a grove, the palette id the tree retint is keyed by.
+   *
+   * THE COLOUR IS PART OF THE BASENAME, and that is the pack's doing rather
+   * than a decision: the twenty-seven buildings exist only in blue, green, red
+   * and yellow (the `neutral` folder holds bridges, walls and fences, not
+   * buildings), so there is no uncoloured castle to ship. Which colourway each
+   * one wears is therefore a choice, it is made here, and re-making it is a
+   * one-word edit plus an extraction — all four are in the pack. What is on
+   * disk today is one file per entry, not four, so a re-pick means fetching the
+   * other colour out of `Assets/` as well as editing this line.
+   */
+  model: string
+}
+
+/**
+ * THE LADDER. The order IS the feature — Joe sets it, and it never shuffles.
+ *
+ * Two rules held while choosing it, both from the brief and neither mine to
+ * relax:
+ *
+ * **Non-military, absolutely.** Brief §17: *"strictly non-military — no
+ * weapons, cannon, catapults, fortification walls or soldier props from any
+ * pack, ever"*. The medieval pack ships twenty-seven buildings and five of them
+ * are barred by that sentence — `tower_cannon`, `tower_catapult`, `barracks`,
+ * `archeryrange` and `watchtower`. They are not in this list and should not be
+ * added to it without Joe striking the law that excludes them.
+ *
+ * **The castle is last.** Brief §17 again: *"The Castle — fairy-tale finale and
+ * the venue golden ceremonies relocate to."* It is the only entry here whose
+ * position is argued rather than chosen.
+ *
+ * >>> THE LIST IS PROVISIONAL AND THE RUNWAY IS LONG. Fifteen entries at
+ * >>> `balance.special.every` is roughly two hundred and seventy rewards to the
+ * >>> castle, which is a very long way. Shortening the ladder, or steepening it
+ * >>> so the later entries come faster, is a data edit to this array and to the
+ * >>> two numbers in `balance.json`. See `docs/BACKLOG.md` for the measured
+ * >>> item counts behind that sentence.
+ *
+ * >>> ONE CONFLICT IS FLAGGED AND UNRESOLVED, and it is Joe's. Brief §17 also
+ * >>> says *"at most two built structures in the entire line (below) — this is
+ * >>> a dream, not a civilisation"*. This ladder has nine. Joe specified castle
+ * >>> AND houses AND "etc" twice, and he owns the brief, so the ladder is built
+ * >>> to what he asked for — but the sentence in §17 has not been amended and
+ * >>> the last time this project reworded a brief to match what it was building
+ * >>> that got named, correctly, as rationalising rather than engineering
+ * >>> (`docs/HANDOFF.md` §2, rule 3). Either §17's cap moves or this list
+ * >>> shrinks; it should not be left disagreeing with itself.
+ */
+export const SPECIALS: readonly Special[] = [
+  { id: 'well', label: 'a wishing well', kind: 'building', model: 'building_well_green' },
+  { id: 'grove-blossom', label: 'a blossom grove', kind: 'grove', model: 'blossom' },
+  { id: 'home-a', label: 'a little house', kind: 'building', model: 'building_home_A_red' },
+  { id: 'shrine', label: 'a quiet shrine', kind: 'building', model: 'building_shrine_green' },
+  { id: 'grove-amber', label: 'an amber wood', kind: 'grove', model: 'amber' },
+  { id: 'windmill', label: 'a windmill', kind: 'building', model: 'building_windmill_yellow' },
+  { id: 'home-b', label: 'a bigger house', kind: 'building', model: 'building_home_B_red' },
+  { id: 'grove-violet', label: 'a violet wood', kind: 'grove', model: 'violet' },
+  { id: 'watermill', label: 'a watermill', kind: 'building', model: 'building_watermill_green' },
+  { id: 'market', label: 'a market', kind: 'building', model: 'building_market_yellow' },
+  { id: 'grove-frost', label: 'a frost wood', kind: 'grove', model: 'frost' },
+  { id: 'church', label: 'a little church', kind: 'building', model: 'building_church_blue' },
+  { id: 'tavern', label: 'an inn', kind: 'building', model: 'building_tavern_yellow' },
+  { id: 'townhall', label: 'a town hall', kind: 'building', model: 'building_townhall_blue' },
+  { id: 'castle', label: 'the castle', kind: 'building', model: 'building_castle_blue' },
+]
+
+/** By id, for the save's read path and the renderer. Null for an unknown id. */
+export function specialById(id: string): Special | null {
+  return SPECIALS.find((s) => s.id === id) ?? null
+}
+
+/** Where one stands. Mirrors `Pet.at` — an axial, and the id it was sited as. */
+export interface PlacedSpecial {
+  at: Axial
+  id: string
+}
+
+/**
+ * REWARDS, in Joe's sense of the word: the things the game gives her.
+ *
+ * A tile and an animal, and nothing else. Not completed pages or sums — those
+ * are `item`s and there are sixty-odd of them per reward at the middle of the
+ * curve, which is exactly why the two words must not be swapped.
+ *
+ * Monotonic, and that matters: `tilesEarned` only ever rises (`commitPlot`) and
+ * a pet is never lost (§19), so this can only rise, so `specialsDue` can only
+ * rise. Every §19 guarantee below rests on that one sentence.
+ */
+export const rewardsTaken = (f: Flow): number => f.tilesEarned + f.pets.length
+
+/**
+ * How many she has been OWED across the whole game so far.
+ *
+ * The first lands at `balance.special.first` rewards and they come every
+ * `balance.special.every` after that, capped by the length of the ladder —
+ * there is no such thing as being owed a sixteenth when fifteen exist.
+ */
+export function specialsDue(f: Flow): number {
+  const { first, every } = balance.special
+  const taken = rewardsTaken(f)
+  if (taken < first) return 0
+  const n = 1 + Math.floor((taken - first) / Math.max(1, every))
+  return Math.min(n, SPECIALS.length)
+}
+
+/** How many she is holding, unsited. Zero or more; never negative. */
+export const specialsWaiting = (f: Flow): number =>
+  Math.max(0, specialsDue(f) - f.specials.length)
+
+/**
+ * The one she would site next, or null if she is not owed anything.
+ *
+ * Indexed by how many she has ALREADY SITED, which is what makes the order a
+ * ladder rather than a queue: she cannot get ahead of it by hoarding.
+ */
+export function nextSpecial(f: Flow): Special | null {
+  if (specialsWaiting(f) <= 0) return null
+  return SPECIALS[f.specials.length] ?? null
+}
+
+/**
+ * The ladder ahead of her, for the hint Joe asked for.
+ *
+ * *"we somehow need to hint at whats coming in the future."* This is the data
+ * half of that: everything she has not yet sited, in the order it arrives, so a
+ * page can draw the next one plainly and the ones after it as silhouettes. It
+ * deliberately includes the one she is holding — a hint page that hid the thing
+ * in her hand would be a strange page.
+ */
+export const upcomingSpecials = (f: Flow): readonly Special[] =>
+  SPECIALS.slice(f.specials.length)
+
+/** Is a special standing on this hex already? */
+export const specialAt = (f: Flow, a: Axial): PlacedSpecial | null =>
+  f.specials.find((s) => key(s.at) === key(a)) ?? null
+
+/**
+ * May this hex take the special she is holding?
+ *
+ * Joe's five rules, in his order, and the reasoning for the one that is not
+ * simply a transcription:
+ *
+ *   - **Only on land** (1), which after the collapse means a tile that exists
+ *     and is not water.
+ *   - **NOT ON ROCK**, which is the one call I made rather than took. He
+ *     excluded "mountain tiles" in the sentence that specified the feature and
+ *     then collapsed the exclusions to "only on land" in the sentence that
+ *     answered it; `isLand()` counts rock AS land, deliberately and with a
+ *     warning attached (`grid.ts`), because it answers the COASTLINE question
+ *     and not the habitability one. A rock hex grows a mountain at native size
+ *     that covers its own tile, so there is nowhere on it to stand a castle —
+ *     the same reason the governors do not house pets there. Taking `isLand`
+ *     literally here would put the castle inside the mountain, which is the
+ *     precise trap that note was written to prevent. Flagged for him.
+ *   - **Not the home tile** (5). Fred's rock, and the one hex the island cannot
+ *     do without.
+ *   - **Not the unbuilt plot** (5). "Unbuilt is offlimit" — the half-grown tile
+ *     is not hers yet and the scaffolding is standing on it.
+ *   - **Not a hex that already carries one** (4). They are fixed and not
+ *     movable, so allowing a second here would either lose her the first or
+ *     silently refuse; §19 says the first of those is not available, and the
+ *     second is worse for being invisible.
+ *
+ * Nothing here consults what SCENERY is on the tile, and that is the whole
+ * point of Joe's "overriding what is there already": a tree does not make a hex
+ * ineligible, it makes it a hex with a tree that is about to be a hex with a
+ * castle. The prop field is told to stand down in `props.ts`; see `claim`.
+ */
+export function canSiteSpecial(f: Flow, a: Axial): boolean {
+  if (nextSpecial(f) === null) return false
+  const t = tileAt(f.island, a)
+  if (t !== 'grass') return false
+  if (key(a) === key({ q: 0, r: 0 })) return false
+  if (f.plot && key(f.plot.at) === key(a)) return false
+  if (specialAt(f, a) !== null) return false
+  return true
+}
+
+/** Every hex that would take it right now — what the renderer glows. */
+export function siteableFor(f: Flow): readonly Axial[] {
+  const out: Axial[] = []
+  for (const k of f.island.tiles.keys()) {
+    const [q, r] = k.split(',').map(Number) as [number, number]
+    const a = { q, r }
+    if (canSiteSpecial(f, a)) out.push(a)
+  }
+  return out
+}
+
+/**
+ * Site the one she is holding. A no-op anywhere it is not allowed.
+ *
+ * A refusal costs her nothing and says nothing: she is still holding it, the
+ * ladder has not moved, and the next tap can land anywhere legal. That is the
+ * same contract `placeTile` keeps — *"a tap anywhere that is not a socket does
+ * nothing and, importantly, keeps the choice. The child is never punished for a
+ * mis-tap."*
+ */
+export function siteSpecial(f: Flow, a: Axial): Flow {
+  const next = nextSpecial(f)
+  if (!next || !canSiteSpecial(f, a)) return f
+  return { ...f, specials: [...f.specials, { at: { q: a.q, r: a.r }, id: next.id }] }
+}

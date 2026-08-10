@@ -78,6 +78,25 @@ export interface InteractionPorts {
    * why this gesture and not another.
    */
   focusOn(a: Axial): void
+  /**
+   * Is she being asked to put a special item down right now?
+   *
+   * A MODE, and deliberately not "does she have one waiting". She keeps a
+   * special until she sites it, which may be days; if merely holding one turned
+   * every tile tap into a placement question, looking round her own island
+   * would be a minefield — the exact complaint that took the maths round off
+   * the tile tap in the first place. So the caller owns the mode, she can put
+   * it down for now, and it comes back with the next one.
+   */
+  sitingSpecial(f: Flow): boolean
+  /** Could this hex take it? Asked so an ineligible tile behaves normally. */
+  canSiteSpecial(f: Flow, a: Axial): boolean
+  /**
+   * She has pointed at a hex. ASK her — do not place it.
+   *
+   * See the tile case for why this proposes rather than commits.
+   */
+  proposeSpecial(a: Axial): void
   say(text: string): void
   clearSay(): void
   speak(text: string): void
@@ -204,6 +223,26 @@ export function handleWorldTap(flow: Flow, hit: Hit | null, p: InteractionPorts)
     }
 
     case 'tile': {
+      /*
+       * SITING A SPECIAL COMES FIRST, and only while she is actually being
+       * asked to site one.
+       *
+       * It does NOT place anything — it proposes, and the panel asks her to
+       * confirm. That is not ceremony, it is PB-048's lesson applied before it
+       * costs anything: `picking.ts` answers with whatever is under the ray, so
+       * a near-miss at an animal falls through to this very case, and a special
+       * is *"fixed, not movable"* (Joe). A near-miss that permanently cements
+       * her castle on the wrong hex is not recoverable, and brief §19 does not
+       * allow it to be. A near-miss that costs one tap on ✗ is free.
+       *
+       * `canSite` is asked here rather than in the port so an ineligible tile —
+       * water, rock, the home rock, her half-built plot — still does the
+       * ordinary thing and turns the island to look at it.
+       */
+      if (p.sitingSpecial(flow) && p.canSiteSpecial(flow, hit.axial)) {
+        p.proposeSpecial(hit.axial)
+        return flow
+      }
       /*
        * Tapping their own land turns the island about THAT tile.
        *

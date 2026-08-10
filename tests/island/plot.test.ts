@@ -367,6 +367,11 @@ function ports(over: Partial<InteractionPorts> = {}): InteractionPorts {
     greetFred: vi.fn(),
     bouncePet: vi.fn(),
     focusOn: vi.fn(),
+    /* Off by default: siting is a MODE the host turns on, so every test that
+     * is not about special items sees the island behaving exactly as before. */
+    sitingSpecial: () => false,
+    canSiteSpecial: () => false,
+    proposeSpecial: vi.fn(),
     say: vi.fn(),
     clearSay: vi.fn(),
     speak: vi.fn(),

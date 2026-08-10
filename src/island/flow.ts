@@ -13,6 +13,9 @@ import { createIsland, place, sockets, count } from './world/grid'
 import type { Island, TileType } from './world/grid'
 import { key } from './world/hex'
 import type { Axial } from './world/hex'
+/* Type-only, so the cycle is erased: `special.ts` imports `Flow` from here and
+ * this imports nothing from it at runtime. */
+import type { PlacedSpecial } from './special'
 import { buildableSockets, landedType, landOffer, canBeRock } from './world/coast'
 import { wouldSeal, sealedHexes } from './world/walk'
 import { keepOutFor, NATIVE_HEX_SIZE } from './world/mountains'
@@ -185,6 +188,17 @@ export interface Flow {
    */
   readHeld: boolean
   sumHeld: boolean
+  /**
+   * The special items she has SITED, and where. See `special.ts`.
+   *
+   * The one field that feature needs, and deliberately the only one. How many
+   * she is owed and which comes next are DERIVED from this and from the reward
+   * count, so there is no grant to remember and no counter that can fall out of
+   * step with the ladder — the shape `tileOffer` was rewritten into for the
+   * same reason. Append-only in practice: Joe ruled them *"fixed, not
+   * movable"*, so nothing here ever removes or rewrites an entry.
+   */
+  specials: readonly PlacedSpecial[]
 }
 
 export function createFlow(): Flow {
@@ -204,6 +218,7 @@ export function createFlow(): Flow {
     honeymoonTiles: 0,
     readHeld: false,
     sumHeld: false,
+    specials: [],
   }
 }
 

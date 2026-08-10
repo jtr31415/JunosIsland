@@ -11,6 +11,10 @@
 import { itemPay } from './balance'
 import { createFlow } from './flow'
 import type { Flow, Pet } from './flow'
+/* `special.ts` is three-free — a catalogue, a cadence and a predicate — so the
+ * save path pays nothing for knowing which ids are real. */
+import { specialById } from './special'
+import type { PlacedSpecial } from './special'
 import type { Island, TileType } from './world/grid'
 import type { Axial } from './world/hex'
 import type { SaveStore } from '../platform/storage'
@@ -78,6 +82,27 @@ interface IslandSave {
    * site the child chose and the work they did on it (brief section 18).
    */
   plot?: { at: Axial; type: TileType } | null
+  /**
+   * The special items she has sited, and where (`special.ts`).
+   *
+   * ADDITIVE AND NO SCHEMA BUMP, on the `attainment` precedent below and for
+   * its reason: a build that has never heard of this field must read a save
+   * containing it rather than refuse it, because a refusal sends the loader to
+   * the snapshot ring and that is the empty island.
+   *
+   * ABSENT MEANS NONE PLACED, WHICH IS THE GENEROUS ANSWER AND NOT AN ACCIDENT.
+   * How many she is owed is derived from her reward count, so a save written
+   * before this feature existed reads as "has placed none, is owed however many
+   * a month of play has earned" — she is handed the ladder from the bottom with
+   * everything she has already paid for waiting on it, rather than being
+   * treated as having forfeited them. That is brief §19 falling out of the
+   * derivation rather than needing a migration to enforce.
+   *
+   * Only the placed list is written. There is deliberately no "granted" or
+   * "pending" counter to persist, so there is nothing here that can disagree
+   * with the ladder.
+   */
+  specials?: Array<{ at: { q: number; r: number }; id: string }>
   /**
    * What the child is called.
    *
@@ -284,9 +309,42 @@ export function toSave(
     tilesEarned: flow.tilesEarned,
     honeymoonTiles: flow.honeymoonTiles,
     plot: flow.plot,
+    specials: flow.specials.map((s) => ({ at: { q: s.at.q, r: s.at.r }, id: s.id })),
     childName,
     persistGranted,
   }
+}
+
+/**
+ * Defensive, and for the reason PB-075 names.
+ *
+ * `pets` is the one field read back without sanitising, and it is the one that
+ * can now carry a species this build cannot draw. This list will have exactly
+ * that problem the day the ladder is retuned or an id is retired, so it is
+ * sanitised from the first commit rather than from the first bug report: a row
+ * without a numeric axial, or naming a special this build does not know, is
+ * dropped rather than handed to a renderer that will ask for a model that does
+ * not exist. Dropping is safe here in a way it would not be for a pet — the
+ * ladder is derived from the reward count, so a dropped row is re-offered.
+ */
+function readSpecials(v: unknown): Flow['specials'] {
+  if (!Array.isArray(v)) return []
+  const out: PlacedSpecial[] = []
+  const seen = new Set<string>()
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') continue
+    const r = raw as { at?: { q?: unknown; r?: unknown }; id?: unknown }
+    if (typeof r.at?.q !== 'number' || typeof r.at?.r !== 'number') continue
+    if (typeof r.id !== 'string' || specialById(r.id) === null) continue
+    /* Two on one hex is not expressible through `siteSpecial`, so a save
+     * carrying it was hand-edited; keep the first and drop the rest rather
+     * than stack two models in the same place. */
+    const k = `${r.at.q},${r.at.r}`
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push({ at: { q: r.at.q, r: r.at.r }, id: r.id })
+  }
+  return out
 }
 
 /** Defensive: a hand-edited or truncated save must not crash the island. */
@@ -413,6 +471,7 @@ export function fromSave(save: IslandSave | null): Loaded {
       honeymoonTiles: typeof save.honeymoonTiles === 'number'
         ? Math.max(0, save.honeymoonTiles) : 0,
       plot: readPlot(save.plot),
+      specials: readSpecials(save.specials),
       /*
        * Never mid-challenge, so a reload cannot strand the child in a round
        * they are unable to finish.

@@ -16,7 +16,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { flattenImported } from '../lighting'
 import { createBlobShadow } from '../juice'
-import { toWorld } from './hex'
+import { toWorld, key, hexOwning } from './hex'
 import type { Axial } from './hex'
 import type { Island } from './grid'
 import { isLand } from './grid'
@@ -792,6 +792,21 @@ export interface PropField {
    */
   adopt(a: Axial, grown: THREE.Object3D, hexSize: number): void
   /**
+   * Give this hex up to a special item, and clear what is growing on it.
+   *
+   * The single point of contact between the prop field and `specials.ts`, and
+   * the whole of Joe's *"overriding what is there already"*. Two things happen
+   * and both are needed: the hex is closed to `sync` permanently, so a reload
+   * does not re-dress it around her castle; and everything currently standing
+   * on it — features, trees, ground cover and their blob shadows — is removed
+   * from the group and from all three footprint lists.
+   *
+   * IDEMPOTENT, and it must be: it is called from `sync`-time wiring on every
+   * load for every special she has ever placed, not once at the moment she
+   * places one.
+   */
+  claim(a: Axial, hexSize: number): void
+  /**
    * EVERYTHING standing on the ground, ground cover included.
    *
    * Distinct from obstacles() on purpose. A pet steps over a grass tuft, so a
@@ -1450,6 +1465,53 @@ export function createPropField(base = ''): PropField {
          * which is exactly when a shadow starts being true.
          */
         shadowUnder(child, grown)
+      }
+    },
+
+    claim(a, hexSize) {
+      /*
+       * The hex is closed to the prop field FOREVER, which here is the right
+       * kind of forever rather than the PB-053 kind. `placed` is never cleared
+       * and `createPropField` is built once, so anything added to it is closed
+       * for the session — that permanence was a bug when a hex was skipped
+       * because it happened to be crowded that frame, and it is the REQUIREMENT
+       * when a child has put her castle there. The save carries the special, so
+       * the claim is re-made on the next load before `sync` ever runs.
+       */
+      placed.add(key(a))
+
+      /*
+       * Now take away what is already growing there — Joe's *"overriding what
+       * is there already"*, and the only removal in the whole prop field.
+       *
+       * BY POSITION, because nothing here is tracked per hex: `sync` adds every
+       * feature, tree, tuft and blob shadow flat into one group and pushes into
+       * three flat footprint arrays. Naming them all would touch six call sites
+       * and every future one; owning the removal here touches none. Which hex a
+       * thing belongs to is decided by NEAREST CENTRE (`hexOwning` in
+       * `specials.ts`) rather than by a radius, because a hex reaches 1.155 at
+       * its corners and 1.0 at its flats, so any single radius either misses a
+       * tree in the claimed hex's corner or steals one from next door.
+       */
+      const mine = (x: number, z: number): boolean => hexOwning(x, z, a, hexSize)
+      for (const child of [...group.children]) {
+        child.updateMatrixWorld(true)
+        const box = new THREE.Box3().setFromObject(child)
+        if (!Number.isFinite(box.min.x)) continue
+        const at = box.getCenter(new THREE.Vector3())
+        if (mine(at.x, at.z)) group.remove(child)
+      }
+      /*
+       * And the three lists, or a pet keeps walking round a tree that is no
+       * longer there and the next tile along refuses to plant anything near a
+       * ghost. Filtered in place — `obstacles()` returns `blocks` itself, so
+       * reassigning the binding would leave a caller holding the old array.
+       */
+      for (const list of [blocks, decor, footprints]) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const e = list[i]
+          if (e && mine(e.x, e.z)) list.splice(i, 1)
+        }
       }
     },
 

@@ -46,6 +46,32 @@ export function toWorld(a: Axial, size: number): { x: number; z: number } {
   }
 }
 
+/**
+ * Does this world point belong to this hex, rather than to a neighbour?
+ *
+ * Decided by NEAREST CENTRE, which is exact on a lattice and needs no constant.
+ * The obvious alternative — "within radius r of the centre" — is wrong at the
+ * corners in both directions at once, because a pointy-top hex reaches `size`
+ * (1.155 at the island's scale) at its corners but only `size·√3/2` (1.0) at
+ * its flats. Any single radius therefore either misses a tree standing in the
+ * corner of this hex or steals one standing in the corner of the hex next door,
+ * and there is no value that does neither.
+ *
+ * Written for `props.claim`, which has to find everything growing on a hex a
+ * special item has just taken over — a question nothing needed to ask while
+ * scenery was only ever added.
+ */
+export function hexOwning(x: number, z: number, a: Axial, size: number): boolean {
+  const here = toWorld(a, size)
+  const d2 = (px: number, pz: number): number => (x - px) ** 2 + (z - pz) ** 2
+  const mine = d2(here.x, here.z)
+  for (const n of neighbours(a)) {
+    const w = toWorld(n, size)
+    if (d2(w.x, w.z) < mine) return false
+  }
+  return true
+}
+
 /** Steps between two hexes — the cube distance, expressed in axial terms. */
 export function distance(a: Axial, b: Axial): number {
   const dq = a.q - b.q

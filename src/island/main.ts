@@ -19,6 +19,10 @@ import { createFred } from './fred'
 import { createSign } from './sign'
 import { createStage, dotsFilled, DOT_COUNT } from './stage'
 import { createPropField, footprintBelow, WALKING_HEIGHT } from './world/props'
+import { createSpecialField } from './world/specials'
+import {
+  specialsWaiting, nextSpecial, upcomingSpecials, siteSpecial, canSiteSpecial,
+} from './special'
 import { createPlotHost } from './plot'
 import { createAlbum } from './album'
 import { hatchProgress, landProgress, sumsForTile, pagesForEgg } from './flow'
@@ -230,6 +234,17 @@ async function boot(): Promise<void> {
 
   const props = createPropField()
   world.scene.add(props.group)
+
+  /*
+   * Her special items (`special.ts`), in their own field and their own group.
+   *
+   * Separate from the prop field because they are the opposite kind of thing:
+   * the props are decided by a hash of the coordinate and dressed once, these
+   * are decided by HER and read back from the save. `props.claim` in `refresh`
+   * is the single point of contact between the two.
+   */
+  const specials = createSpecialField()
+  world.scene.add(specials.group)
 
   /*
    * The plot under construction (spec §2). Sited as soon as the child picks a
@@ -735,7 +750,12 @@ async function boot(): Promise<void> {
    * for per frame the way Fred's is.
    */
   function publishObstacles(): void {
-    const solid = [...props.obstacles(), sign.obstacle()]
+    /*
+     * Her special items are solid too, and this line is the whole of that.
+     * A castle a pet walks through is the same fault as the egg one walked
+     * through — and the castle is a great deal harder to miss.
+     */
+    const solid = [...props.obstacles(), ...specials.obstacles(), sign.obstacle()]
     if (egg.group.visible && !stage.holds(egg.group)) {
       solid.push({
         x: egg.group.position.x,
@@ -749,6 +769,22 @@ async function boot(): Promise<void> {
   function refresh(): void {
     // The plot's coord is passed so its socket stops glowing underneath it.
     world.setIsland(flow.island, flow.plot?.at ?? null)
+    /*
+     * CLAIM BEFORE DRESSING, and the order is the whole of it.
+     *
+     * `props.sync` is a loop over every tile that runs on every load against a
+     * prop field built fresh, so on the load after she sites a castle the hex
+     * is unknown to it and it will happily plant a tree inside her castle.
+     * Claiming first means the tree is never planted; claiming after would mean
+     * planting it and taking it away again, which is a visible flicker on the
+     * one tile she cares most about.
+     *
+     * Every placed special, every refresh, not just the newly sited one —
+     * `claim` is idempotent for exactly this reason. A one-shot at the moment
+     * of siting would be a flag written on the happy path, which is the shape
+     * that made Fred re-introduce himself on every single load.
+     */
+    for (const s of flow.specials) props.claim(s.at, world.models.size)
     void props.sync(flow.island, world.models.size, world.surface).then(() => {
       publishObstacles()
       // Re-site the egg now the scenery is known: obstacles() is empty until
@@ -772,10 +808,16 @@ async function boot(): Promise<void> {
      * control, it is a reward.
      */
     world.showSockets(true)
+    /* Stand up anything she has sited that is not up yet, then re-publish —
+     * a castle that arrives after the pets were told where the obstacles are
+     * is a castle they walk through until the next refresh. */
+    void specials.sync(flow.specials, world.models.size, world.surface)
+      .then(publishObstacles)
     void pets.sync(flow.pets, flow.island, world.models.size)
     if (flow.phase !== 'placing') placeEgg()
     egg.setProgress(hatchProgress(flow))
     renderOffer()
+    renderGift()
     renderProgress()
     showPlot()
     persist()
@@ -2021,6 +2063,102 @@ async function boot(): Promise<void> {
     grass: 'grass', water: 'water', rock: 'mountain',
   }
 
+  /* ---------- the special-item offer ----------
+   *
+   * Its own panel rather than a branch inside the tile offer, because the two
+   * ask different questions at different moments and the tile offer is already
+   * the most-reported piece of UI in the game.
+   */
+
+  const giftBox = document.createElement('div')
+  giftBox.className = 'overlay hide'
+  const giftInner = document.createElement('div')
+  giftInner.className = 'chunk overlay-panel offer'
+  giftBox.append(giftInner)
+  document.body.append(giftBox)
+
+  /**
+   * She has put the question down for now — not given the special up.
+   *
+   * Cleared whenever she is owed MORE than she was when she paused, so a new
+   * arrival always asks again. Transient by design: a reload asks again too,
+   * which is right, because she is still holding it.
+   */
+  let sitingPaused = 0
+  /** The hex she has pointed at, awaiting her yes. Never a placement. */
+  let proposed: Axial | null = null
+
+  const siting = (f: Flow): boolean =>
+    specialsWaiting(f) > sitingPaused && !inCeremony && f.phase === 'free'
+
+  giftBox.addEventListener('pointerdown', e => {
+    if (e.target !== giftBox) return
+    /* A backdrop tap steps back one question: from "here?" to "where?", and
+     * from "where?" to the island. Nothing is ever spent. */
+    if (proposed) proposed = null
+    else sitingPaused = specialsWaiting(flow)
+    overlay.clearSay()
+    refresh()
+  })
+
+  function renderGift(): void {
+    const next = nextSpecial(flow)
+    const on = siting(flow) && next !== null
+    giftBox.classList.toggle('hide', !on)
+    giftInner.replaceChildren()
+    if (!on || !next) return
+
+    const ask = document.createElement('div')
+    ask.className = 'offer-ask'
+    ask.textContent = proposed
+      ? `Put ${next.label} here?`
+      : `You have ${next.label}! Tap where it should go.`
+    giftInner.append(ask)
+
+    if (proposed) {
+      const yes = document.createElement('button')
+      yes.className = 'chunk chunk-button offer-tile'
+      yes.textContent = '✓'
+      yes.setAttribute('aria-label', 'yes, put it here')
+      yes.onclick = () => {
+        if (!proposed) return
+        const after = siteSpecial(flow, proposed)
+        proposed = null
+        if (after !== flow) {
+          flow = after
+          /* Nothing is lost if this write fails — the ladder is derived, so a
+           * dropped save re-offers the same special rather than eating it. */
+          overlay.say(`There it is!`)
+        }
+        refresh()
+      }
+      const no = document.createElement('button')
+      no.className = 'chunk chunk-button offer-tile'
+      no.textContent = '✗'
+      no.setAttribute('aria-label', 'no, somewhere else')
+      no.onclick = () => { proposed = null; refresh() }
+      giftInner.append(yes, no)
+    } else {
+      /*
+       * The hint Joe asked for — *"we somehow need to hint at whats coming in
+       * the future"* — in its cheapest honest form: the next rung, named, while
+       * she is looking at the panel anyway.
+       *
+       * NOT THE WHOLE ANSWER, and it should not be mistaken for it. The full
+       * version is a page of silhouettes she can visit, which is what the brief
+       * means by progress being a place rather than a HUD, and it is carded.
+       * `upcomingSpecials` already returns the whole ladder for it.
+       */
+      const after = upcomingSpecials(flow)[1]
+      if (after) {
+        const soon = document.createElement('div')
+        soon.className = 'offer-ask offer-soon'
+        soon.textContent = `Next time: ${after.label}`
+        giftInner.append(soon)
+      }
+    }
+  }
+
   function renderOffer(): void {
     const offer = flow.phase === 'placing' && !flow.chosen ? tileOffer(flow) : []
     offerBox.classList.toggle('hide', offer.length === 0)
@@ -2169,6 +2307,10 @@ async function boot(): Promise<void> {
     // spin and pinch happen there instead of back at the home tile. The world
     // owns the easing and the clamping; this is only the coordinate.
     focusOn: a => world.focusOn(world.worldOf(a)),
+    sitingSpecial: f => siting(f),
+    canSiteSpecial: (f, a) => canSiteSpecial(f, a),
+    proposeSpecial: a => { proposed = a; renderGift() },
+
     say: text => overlay.say(text),
     clearSay: () => overlay.clearSay(),
     speak: text => { speech.speak(text) },

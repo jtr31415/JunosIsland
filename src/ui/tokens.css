@@ -241,6 +241,21 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
   margin-bottom: .2rem;
 }
 
+/*
+ * The hint under a special item's question — what comes AFTER this one.
+ *
+ * Quieter than the question above it on purpose. Joe asked for a hint at what
+ * is coming; a hint that shouts is a nag, and the no-nag law (brief §19) is the
+ * reason the wonder meter is a pond you visit rather than a bar on the screen.
+ * So: same card, smaller, dimmer, and it never asks her to do anything.
+ */
+.offer-soon {
+  font-size: clamp(.8rem, 2.2vmin, 1.15rem);
+  font-weight: 600;
+  opacity: .68;
+  margin-bottom: 0;
+}
+
 .offer-tile {
   width: clamp(5.5rem, 17vmin, 9rem);
   aspect-ratio: 1;

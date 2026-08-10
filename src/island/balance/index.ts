@@ -184,6 +184,27 @@ export interface Balance {
     landReach: number
   }
   firstRun: { tileOffer: string[]; egg2DelaySec: number }
+  /**
+   * When the special items arrive, in REWARDS — tiles and animals, not items.
+   *
+   * >>> PROVISIONAL, and this is the mark Joe asked for on hand-tuned numbers
+   * >>> (the JT-021 precedent, `balance/index.ts:369`). His spec said *"every
+   * >>> say 15-20 rewards"*, so `every` is inside the band he gave and `first`
+   * >>> is at its bottom so the first one does not take forever to arrive.
+   *
+   * What these cost in work, measured against the two cost curves above and
+   * interleaved at the governor's 3:2, so retuning is done with the numbers
+   * rather than by feel: reward 15 is 99 completed pages-or-sums cumulative,
+   * reward 20 is 160, reward 30 is 296. The GAP between consecutive specials at
+   * `every: 18` is therefore roughly 60 items early on and 75 later — call it
+   * an hour of play each, which is the weekly-to-multi-week horizon brief §17
+   * asks of the long rewards.
+   *
+   * The consequence worth seeing before retuning: fifteen entries on the ladder
+   * at these numbers puts the castle at reward 267, which is a very long game.
+   * Shortening `every`, or shortening `SPECIALS`, are both one-line edits.
+   */
+  special: { first: number; every: number }
   unlocks: Array<{ type: string; tiles: number; pets: number }>
 }
 
