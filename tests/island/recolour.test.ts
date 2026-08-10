@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 // @ts-expect-error - untyped .mjs helper, deliberately
 import { decodePng } from '../../tools/pets/png.mjs'
 import {
-  repaint, BUILDING_STRIP, FOLIAGE, toHsl, toRgb, parseHex,
+  repaint, BUILDING_STRIP, FOLIAGE, toHsl, toRgb, parseHex, regionKey,
 } from '../../src/island/world/recolour'
 import { SPECIAL_COLOURS, colourById, DEFAULT_COLOUR } from '../../src/island/special'
 
@@ -254,5 +254,52 @@ describe('a colour id is not a hex, and something must convert', () => {
    * placed before she ever picked a colour renders grey on every load. */
   it('resolves the default', () => {
     expect(colourById(DEFAULT_COLOUR)).not.toBeNull()
+  })
+})
+
+/**
+ * THE CACHE KEY — the bug Joe found by playing.
+ *
+ * *"the forest did not take all colours. red and yellow still looked green.
+ * have not seen that on other special items."*
+ *
+ * `trees_A_large` is a lowercase basename, so it samples the SAME
+ * `hexagons_medieval.png` the buildings do. The painted-atlas cache was keyed
+ * `atlas:colour`, so the strip repaint and the foliage repaint collided: a
+ * building painted red cached an atlas whose foliage was untouched, and the
+ * Whispering Wood asking for red got that one back and stayed green.
+ *
+ * The Singing Tree escaped only by accident of naming — `Tree_4_C_Color1`
+ * starts with a capital, so it draws from `forest_texture.png` and shares a key
+ * with nothing. That is why the fault looked arbitrary: one tree wrong, one
+ * tree right, no building affected.
+ */
+describe('two regions of one atlas are cached apart', () => {
+  it('gives the strip and the foliage different keys', () => {
+    expect(regionKey(BUILDING_STRIP)).not.toBe(regionKey(FOLIAGE))
+  })
+
+  it('is stable for the same region, so nothing is repainted twice', () => {
+    expect(regionKey(BUILDING_STRIP)).toBe(regionKey({ ...BUILDING_STRIP }))
+    expect(regionKey(FOLIAGE)).toBe(regionKey({ kind: 'foliage' }))
+  })
+
+  it('separates two rectangles that differ anywhere', () => {
+    const a = { kind: 'rect', x: 31, y: 831, w: 66, h: 162 } as const
+    expect(regionKey(a)).not.toBe(regionKey({ ...a, x: 159 }))
+    expect(regionKey(a)).not.toBe(regionKey({ ...a, h: 1 }))
+  })
+
+  /*
+   * The property the key exists to protect, asserted on the pixels rather than
+   * on the string: painting one atlas two ways with the SAME colour must give
+   * two different results, or one of the two callers is being lied to.
+   */
+  it('really does produce two different atlases for one colour', () => {
+    const strip = atlas('hexagons_medieval.png')
+    const leaves = atlas('hexagons_medieval.png')
+    repaint(strip.px, strip.w, strip.h, BUILDING_STRIP, PINK)
+    repaint(leaves.px, leaves.w, leaves.h, FOLIAGE, PINK)
+    expect(Array.from(strip.px)).not.toEqual(Array.from(leaves.px))
   })
 })

@@ -39,7 +39,7 @@ import { toWorld, key } from './hex'
 import type { Surface } from './tiles'
 import { footprintBelow, WALKING_HEIGHT, shadowUnder } from './props'
 import { makeSparkle } from './increments'
-import { BUILDING_STRIP, FOLIAGE, repaint } from './recolour'
+import { BUILDING_STRIP, FOLIAGE, repaint, regionKey } from './recolour'
 import type { Region } from './recolour'
 import { flattenImported } from '../lighting'
 import { specialById, colourById, DEFAULT_COLOUR } from '../special'
@@ -204,7 +204,11 @@ export function createSpecialField(base = ''): SpecialField {
    */
   async function paintedAtlas(atlas: string, region: Region, hex: string):
   Promise<THREE.Texture | null> {
-    const ck = `${atlas}:${hex}`
+    /* THE REGION IS PART OF THE KEY. Without it, two regions of one atlas
+     * collide and the second caller is handed the first one's paint — the
+     * Whispering Wood staying green because a building had already cached that
+     * colour. `regionKey` in `recolour.ts` carries the full story. */
+    const ck = `${atlas}:${regionKey(region)}:${hex}`
     const hit = textures.get(ck)
     if (hit) return hit
     /*

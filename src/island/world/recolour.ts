@@ -74,6 +74,26 @@ export const BUILDING_STRIP: Region =
 
 export const FOLIAGE: Region = { kind: 'foliage' }
 
+/**
+ * A stable name for a region, for use in a cache key.
+ *
+ * EXISTS BECAUSE OF A REAL BUG, and the bug is worth stating because the same
+ * trap is one line away in any cache. `specials.ts` caches a painted atlas by
+ * `atlas:colour` — and `trees_A_large` is a lowercase basename, so it samples
+ * the SAME `hexagons_medieval.png` the buildings do. Two different regions of
+ * one atlas therefore collided on one key: a building painted red repainted the
+ * STRIP, the Whispering Wood then asked for red, got the cache hit, and was
+ * handed an atlas whose FOLIAGE had never been touched. Joe, playing:
+ * *"the forest did not take all colours. red and yellow still looked green."*
+ *
+ * The Singing Tree escaped it only by accident of naming — `Tree_4_C_Color1`
+ * starts with a capital, so it draws from `forest_texture.png` and never shares
+ * a key with anything. That is why the fault looked arbitrary from the outside:
+ * one tree worked, the other did not, and no building ever showed it.
+ */
+export const regionKey = (r: Region): string =>
+  (r.kind === 'rect' ? `rect:${r.x},${r.y},${r.w},${r.h}` : 'foliage')
+
 /** sRGB 0..255 to HSL with h in turns, s and l in 0..1. */
 export function toHsl(r: number, g: number, b: number): [number, number, number] {
   const R = r / 255, G = g / 255, B = b / 255
