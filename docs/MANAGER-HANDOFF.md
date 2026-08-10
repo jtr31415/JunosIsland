@@ -1,5 +1,33 @@
 # Manager handoff
 
+> ## ✅ STATE AT HANDOVER — measured 10 August 2026, not recalled
+>
+> Every number below was run against the tree the moment this was written. If
+> you are the next session, this is your baseline; if any of it disagrees with
+> what you find, trust what you find and fix this block.
+>
+> | | |
+> |---|---|
+> | HEAD, and origin | in sync, nothing unpushed |
+> | Working tree | clean except `joe/species-edits.json`, which is **Joe's own live work** — never stage it |
+> | `npx tsc --noEmit` | exit 0 |
+> | `npx vitest run` | **141 files, 6816 passed**, 1 skipped |
+> | Rostered species | **296, none missing a file or a register line** |
+> | Name rows | 296, of which **295 unruled** |
+> | Reading words | 193 drafted, **181 approved** by Joe, all nine rungs stocked |
+> | **Signed off** | **29** — Garden and Home Pets only. **Not one of the 296 new animals is released.** |
+> | Live site | matches origin; `playground` (a rung-11 word) and the `data-op` operator styling are both in the shipped bundle |
+>
+> **THE ONE THING TO UNDERSTAND BEFORE TOUCHING ANYTHING:** almost everything
+> built in the last week is shipped and INVISIBLE on purpose. `pool.ts` gates
+> animals on `signed-off.json` and the reading rungs deal only words Joe has
+> approved. Nothing reaches Juno because an agent finished it — it reaches her
+> when he presses the button. Do not "fix" that.
+>
+> **Verify against the bundle, never the green tick.** Twice on 6 August the two
+> disagreed: CI failed on parity after a local run said green, and a push
+> produced no CI run at all. `curl` the site and grep it.
+
 > ## ⚠⚠ 6 AUGUST 2026 — THE ROSTER IS FULL, THE READING LADDER IS LIVE
 >
 > *Replaces the 4 August block below it, whose job — draft more animals — is
