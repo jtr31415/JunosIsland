@@ -15,6 +15,7 @@
     "landReach": 2.4
   },
   "firstRun": { "tileOffer": ["grass", "grass", "water"], "egg2DelaySec": 3 },
+  "special": { "first": 2, "every": 2 },
   "unlocks": [
     { "type": "spring", "tiles": 2, "pets": 1 },
     { "type": "desert", "tiles": 4, "pets": 2 },
