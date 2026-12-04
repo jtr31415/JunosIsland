@@ -479,7 +479,7 @@ describe('Run B — probes, the taste of the next rung', () => {
     expect(it.h.probeWanted('sums')).toBe(false)
   })
 
-  it('wants none where there is no rung above — reading ends at two-syllable', () => {
+  it('wants none where there is no rung above — reading ends at tricky spellings', () => {
     const it = island()
     // Tick all reading stages INCLUDING id 11, so that id 11 becomes the
     // topTicked stage. topTicked returns the LAST stage in LADDER ORDER that
@@ -488,7 +488,7 @@ describe('Run B — probes, the taste of the next rung', () => {
     // top rung, nextStage is null and probeWanted returns false via the guard
     // 'if (top === null || nextStage(path) === null) return false'.
     const ladder = STAGES.reading as readonly number[]
-    const targetIndex = ladder.indexOf(11)
+    const targetIndex = ladder.indexOf(14)   // the top rung: tricky spellings, since 4 Dec 2026
     const stages = it.a.reading.stages as Record<number, any>
     // Tick from position 0 through position of id 11 (inclusive)
     for (let i = 0; i <= targetIndex; i++) {
@@ -501,7 +501,7 @@ describe('Run B — probes, the taste of the next rung', () => {
     }
     // Now id 11 is the topTicked stage (last rung). Deal it and record
     // many correct attempts to build up its ewma.
-    it.h.dealt('reading', 11)
+    it.h.dealt('reading', 14)
     for (let i = 0; i < 20; i++) it.h.recordAttempt(attempt({ kind: 'find' }))
     // Since there is no rung above id 11, nextStage('reading') is null,
     // so probeWanted must return false via the early-return guard:

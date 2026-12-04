@@ -12,9 +12,9 @@ export const RUNG_WORDS: Record<number, readonly string[]> = {
   7: ["stand", "crisp", "plant", "blink", "frost", "trust", "shelf", "stomp", "drink", "swing", "blank", "thick", "still", "print"],
   8: ["chest", "clock", "truck", "brush", "torch", "witch", "bench", "swamp", "chick", "storm", "brick", "stamp", "plank", "flask", "a chest", "the clock", "my truck", "his torch", "a witch", "the storm", "a chick", "my stamp"],
   9: ["cake", "bike", "home", "cube", "name", "ride", "tape", "size", "rope", "tune", "hope", "kite", "wave", "gate", "cave", "dive", "five", "hole", "mile", "nose"],
-  10: ["rain", "play", "boat", "night", "green", "tree", "seed", "feet", "road", "coat", "soap", "snow", "slow", "high", "light", "sea", "leaf", "day"],
+  10: ["rain", "play", "boat", "night", "green", "tree", "seed", "feet", "road", "coat", "soap", "snow", "slow", "high", "light", "sea", "leaf", "day", "because", "could", "would", "should", "friend", "school", "people", "again", "once", "where", "there", "eye", "many", "half", "great", "door"],
   11: ["sunset", "rabbit", "playground", "napkin", "magnet", "picnic", "rocket", "basket", "pumpkin", "insect", "helmet", "muffin", "tennis", "kitten", "mitten", "chicken"],
-  12: [],
-  13: [],
-  14: [],
+  12: ["rainbow", "window", "yellow", "pillow", "flower", "teacher", "seaside", "bedroom", "football", "birthday", "sister", "winter", "summer", "garden", "farmer", "spider", "tiger", "paper", "river", "monster", "dinner", "letter", "thunder", "jumper", "mother", "father", "brother", "water", "after", "under", "never", "number", "morning", "today", "happy", "funny", "party", "puppy", "story", "baby", "apple", "little", "table", "purple", "monkey", "doctor", "pocket", "dragon"],
+  13: ["elephant", "butterfly", "dinosaur", "umbrella", "banana", "tomato", "potato", "animal", "hospital", "ladybird", "crocodile", "kangaroo", "octopus", "computer", "holiday", "family", "yesterday", "tomorrow", "strawberry", "pineapple", "adventure", "remember", "fantastic", "grandmother", "another", "together", "different", "beautiful", "favourite", "afternoon", "grandfather", "telephone", "library", "bicycle", "gorilla", "volcano", "understand", "suddenly", "everyone", "anything", "somebody", "important", "hamburger", "cucumber", "eleven", "carefully", "exciting", "magazine"],
+  14: ["knight", "knee", "knock", "write", "wrong", "lamb", "thumb", "comb", "city", "circle", "pencil", "giant", "magic", "giraffe", "castle", "listen", "whistle", "island", "phone", "dolphin", "photo", "bridge", "hedge", "station", "picture", "treasure", "money", "busy", "pretty", "climb", "hour", "sugar", "laugh", "answer", "their", "break"],
 }
