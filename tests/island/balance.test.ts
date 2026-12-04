@@ -100,14 +100,15 @@ describe('page kinds', () => {
 
 describe('the reading mix a child actually sees — PB-038', () => {
   /*
-   * Joe, JT-010(2): *"reading mix should be 3 build, 1 find. period."* Which
-   * is what balance.json has said all along — the data was never the bug.
+   * Joe, JT-010(2): *"reading mix should be 3 build, 1 find. period."* — and
+   * then, 4 December 2026: *"we need more of the word construction."* So the
+   * mix is now FIVE builds to one find. The data was never the bug.
    *
    * The bug was DENOMINATION. `main.ts` handed `readProgress` to the deal path
    * as the page index, and A7 re-based `readProgress` into units at 2 per
    * item, so the index went 0, 2, 4, 6 and read the four-long mix at every
    * OTHER slot: find, build, find, build. One find page in two, where the data
-   * says one in four, and nobody chose that.
+   * then said one in four, and nobody chose that.
    *
    * A7's own field note names this trap exactly — *"anything asserting pacing
    * should ask in items, or it is asserting the denomination instead"* — and
@@ -118,22 +119,22 @@ describe('the reading mix a child actually sees — PB-038', () => {
   const asSeen = (pages: number): string[] =>
     Array.from({ length: pages }, (_, i) => pageKind(pagesRead(i * itemPay())))
 
-  it('gives one find page in four across a whole egg', () => {
+  it('gives one find page in six across a whole egg', () => {
     expect(asSeen(8)).toEqual(
-      ['find', 'build', 'build', 'build', 'find', 'build', 'build', 'build'])
+      ['find', 'build', 'build', 'build', 'build', 'build', 'find', 'build'])
   })
 
-  it('counts three builds to every find, whatever an item is worth', () => {
-    const seen = asSeen(40)
+  it('counts five builds to every find, whatever an item is worth', () => {
+    const seen = asSeen(60)
     expect(seen.filter(k => k === 'find')).toHaveLength(10)
-    expect(seen.filter(k => k === 'build')).toHaveLength(30)
+    expect(seen.filter(k => k === 'build')).toHaveLength(50)
   })
 
   it('is the regression, named: reading units as pages doubled the find pages', () => {
     // What the game was actually doing. Kept as the proof this test has teeth.
-    const wrong = Array.from({ length: 8 }, (_, i) => pageKind(i * itemPay()))
+    const wrong = Array.from({ length: 12 }, (_, i) => pageKind(i * itemPay()))
     expect(wrong.filter(k => k === 'find')).toHaveLength(4)
-    expect(asSeen(8).filter(k => k === 'find')).toHaveLength(2)
+    expect(asSeen(12).filter(k => k === 'find')).toHaveLength(2)
   })
 
   it('is exact, because a reading page pays exactly one item', () => {

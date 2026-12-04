@@ -75,12 +75,9 @@ body.calm-colours .word.red { color: #1d5c2a; background: #e8f8dd; }
 
 .word:active { transform: translateY(var(--chunk-lift)) scale(.97); }
 
-/* Found words stay on screen, greyed and calm — nothing is taken away. */
-.word.found {
-  opacity: .42;
-  transform: scale(.92);
-  box-shadow: none;
-}
+/* There is no `.word.found` any more, on purpose: a found word stays on the
+   page looking exactly as it did, so the last word is read rather than left
+   over (Joe, 4 Dec 2026 — see wordFind.ts). */
 
 /* The tricky bit: a wavy underline, the 2D game's own convention. */
 .tk {

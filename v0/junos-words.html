@@ -73,8 +73,8 @@
   /* wavy = the tricky bit that breaks the rules; solid = a digraph/trigraph (one sound) */
   .word .tk{text-decoration:underline wavy;text-decoration-thickness:.06em;text-underline-offset:.16em}
   .word .di{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.16em}
-  .word.found{opacity:.45;scale:.88;outline:.4vmin solid #ffd166;
-    transition:opacity .35s,scale .35s}
+  /* no .word.found: a found word stays on the page as it was (Joe, 4 Dec 2026).
+     Two lines kept here because tests/core/verbatim.test.ts reads this file by line number. */
   @keyframes pop{from{transform:scale(0) rotate(var(--rot,0deg))}to{transform:scale(1) rotate(var(--rot,0deg))}}
   @keyframes floaty{from{translate:0 -0.6vmin}to{translate:0 0.6vmin}}
 
@@ -913,11 +913,14 @@ function wordTap(i){
   if(mode !== 'read' || round.ti >= round.order.length) return;
   if(Date.now() < inputLock) return;
   const el = round.els[i];
-  if(el.classList.contains('found')) return;
+  /* a found word stays on the page, unmarked and live (Joe, 4 Dec 2026); only
+     the one JUST found ignores taps, so a double-tap is not scored as wrong */
+  if(i === round.justFound && Date.now() < round.justFoundUntil) return;
   if(i === round.order[round.ti]){
     round.wrongs = 0;
-    el.classList.add('found');
-    el.style.pointerEvents = 'none';
+    round.justFound = i;
+    round.justFoundUntil = Date.now() + 1300;
+    if(el.animate) el.animate([{scale:'1'},{scale:'1.14'},{scale:'1'}], {duration:380, easing:'ease-out'});
     flyStar(el, 1);          /* a found word charges the battery */
     popSound('up');
     round.ti++;

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mountWordFind } from '../../src/challenges/wordFind'
+import { mountWordFind, JUST_FOUND_MS } from '../../src/challenges/wordFind'
 import type { ChallengeDeps } from '../../src/challenges/mount'
 import type { ReadPick } from '../../src/core/generators/read'
 
@@ -112,8 +112,8 @@ describe('mountWordFind', () => {
     expect(d.toast).not.toHaveBeenCalled()
   })
 
-  it('a correct tap flies a star to the score and marks the word found', () => {
-    // v0:917-925
+  it('a correct tap flies a star to the score and leaves the word as it was', () => {
+    // Joe, 4 Dec 2026: "we should also not remove the correctly found word."
     const d = makeDeps(el)
     mountWordFind(ITEM, d)
     vi.advanceTimersByTime(SPEAK_DELAY + 50)
@@ -123,8 +123,41 @@ describe('mountWordFind', () => {
     tap(right)
     expect(d.flyToScore).toHaveBeenCalled()
     expect(d.sfx.play).toHaveBeenCalledWith('up')
-    expect(right.classList.contains('found')).toBe(true)
+    expect(right.classList.contains('found')).toBe(false)
+    expect(right.style.pointerEvents).toBe('auto')
     expect(d.onWrong).not.toHaveBeenCalled()
+  })
+
+  it('a found word is still a live choice, and tapping it later is a wrong answer', () => {
+    // The point of keeping it: the last word is read, not left over.
+    const d = makeDeps(el)
+    mountWordFind(ITEM, d)
+    vi.advanceTimersByTime(SPEAK_DELAY + 50)
+    const words = [...el.querySelectorAll<HTMLElement>('.word')]
+    const first = (d.speech.speak as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const right = words.find(w => w.textContent === first)!
+    tap(right)
+    vi.advanceTimersByTime(JUST_FOUND_MS + 50)
+    tap(right)
+    expect(d.onWrong).toHaveBeenCalledTimes(1)
+    expect(d.flyToScore).toHaveBeenCalledTimes(1)
+    expect(d.celebrate).not.toHaveBeenCalled()
+  })
+
+  it('forgives a double-tap on the word just found', () => {
+    // The second tap lands before the next word has been said; scoring it
+    // would be marking her wrong on a question she has not been asked.
+    const d = makeDeps(el)
+    mountWordFind(ITEM, d)
+    vi.advanceTimersByTime(SPEAK_DELAY + 50)
+    const words = [...el.querySelectorAll<HTMLElement>('.word')]
+    const first = (d.speech.speak as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const right = words.find(w => w.textContent === first)!
+    tap(right)
+    vi.advanceTimersByTime(150)
+    tap(right)
+    expect(d.onWrong).not.toHaveBeenCalled()
+    expect(d.sfx.play).not.toHaveBeenCalledWith('bump')
   })
 
   it('reports a wrong answer without ending the round', () => {
@@ -214,9 +247,9 @@ describe('mountWordFind', () => {
 })
 
 describe('sayAgain (btnSay, v0:2086)', () => {
-  it('repeats the target without wiping found words or reshuffling', () => {
-    // The regression this guards: re-mounting instead would clear .found and
-    // draw a fresh shuffle, punishing a child for asking for help.
+  it('repeats the target without re-dealing or reshuffling', () => {
+    // The regression this guards: re-mounting instead would forget what she has
+    // found and draw a fresh shuffle, punishing a child for asking for help.
     const d = makeDeps(el)
     const h = mountWordFind(ITEM, d)
     vi.advanceTimersByTime(SPEAK_DELAY + 50)
@@ -224,10 +257,8 @@ describe('sayAgain (btnSay, v0:2086)', () => {
     const right = [...el.querySelectorAll<HTMLElement>('.word')]
       .find(w => w.textContent === first)!
     tap(right)
-    expect(right.classList.contains('found')).toBe(true)
 
     h.sayAgain()
-    expect(el.querySelectorAll('.word.found')).toHaveLength(1)
     expect(el.querySelectorAll('.word')).toHaveLength(3)
     // and it speaks the NEXT target, not a re-shuffled one
     const after = (d.speech.speak as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0]

@@ -569,8 +569,8 @@ export const tileCostPast = (n: number, steps: number): number =>
  * `readProgress` is denominated in units and a page pays one item, so the two
  * are the same number only while an item is worth one unit — which it stopped
  * being at A7. Without this conversion the page index advances 0, 2, 4, 6 and
- * reads the four-long mix at every other slot: one find page in two, where the
- * data says one in four (`PB-038`, Joe's ruling JT-010(2)).
+ * reads the mix at every other slot: one find page in two, where the
+ * data then said one in four (`PB-038`, Joe's ruling JT-010(2)).
  *
  * Exact rather than rounded, because a reading page pays exactly one item.
  * `floor` guards only the case of a save re-denominated across a re-base
@@ -621,7 +621,12 @@ export function pageKind(pageIndex: number): PageKind {
  * that item; a late find page was twelve. The reward per word had quietly fallen
  * to a twelfth of a build page's.
  *
- * Nine rather than twelve is the 25%: same pay, a quarter less to do. Pages
+ * Nine rather than twelve was the 25%: same pay, a quarter less to do.
+ *
+ * SIX SINCE 4 DECEMBER 2026. Joe: *"make the sound2word game a bit shorter."*
+ * It is a third off rather than a sliver because the same message keeps a found
+ * word on the page (`wordFind.ts`): she now searches all six for every one of
+ * the six, where a nine-word page used to shrink to nothing as she went. Pages
  * shorter than the cap are untouched, so the ramp a child climbs at the start of
  * a sitting still ramps — this only takes the top off.
  *

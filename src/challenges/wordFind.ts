@@ -5,11 +5,27 @@
  * changes are dependency injection — see the fourteen permitted changes in the
  * M0 plan. In particular the mash rescue (3 wrongs -> 1800ms lock + slow
  * re-read) is field-tested behaviour, not a guess.
+ *
+ * A FOUND WORD STAYS ON THE PAGE, UNMARKED AND LIVE. Joe, 4 December 2026:
+ * *"for each one we should also not remove the correctly found word."* It used
+ * to grey out and stop taking taps, so every word she found made the next one
+ * easier — the last word of a page was found by being the only one left, which
+ * is not reading. Now the page she searches is the same size for the last word
+ * as for the first, and a near-twin she has already found (`sat`) is still
+ * there when she is asked for `sit`.
+ *
+ * The one mercy: the word she has JUST found ignores taps until the next word
+ * has had time to be said, or the second half of an excited double-tap would
+ * be scored as a wrong answer to a question she has not been asked yet.
  */
 import { plainWord, parseMark, markDigraphs } from '../core/segmentation'
 import { defaultRng, shuffle } from '../core/rng'
 import type { ReadPick } from '../core/generators/read'
 import type { ChallengeDeps, ChallengeHandle } from './mount'
+
+/** How long the word just found ignores taps: the 800ms gap before the next
+ *  target is spoken, plus the time it takes to hear it begin. */
+export const JUST_FOUND_MS = 1300
 
 export function mountWordFind(picks: ReadPick[], deps: ChallengeDeps): ChallengeHandle {
   // Renderer-owned state (v0:840-842). fredToken has no role here, but the
@@ -21,6 +37,9 @@ export function mountWordFind(picks: ReadPick[], deps: ChallengeDeps): Challenge
     picks,
     els: [] as HTMLElement[],
   }
+  /* The double-tap mercy: which word was just found, and until when. */
+  let justFound = -1
+  let justFoundUntil = 0
   let roundTimer: ReturnType<typeof setTimeout> | null = null
   let torn = false
 
@@ -56,11 +75,15 @@ export function mountWordFind(picks: ReadPick[], deps: ChallengeDeps): Challenge
     if (torn || !deps.isActive() || round.ti >= round.order.length) return
     if (Date.now() < deps.holds.inputLock()) return
     const el = round.els[i] as HTMLElement
-    if (el.classList.contains('found')) return
+    if (i === justFound && Date.now() < justFoundUntil) return
     if (i === round.order[round.ti]) {
       round.wrongs = 0
-      el.classList.add('found')
-      el.style.pointerEvents = 'none'
+      justFound = i
+      justFoundUntil = Date.now() + JUST_FOUND_MS
+      /* A nod that it was right, and then it is a word on the page again. */
+      el.animate?.(
+        [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }],
+        { duration: 380, easing: 'ease-out' })
       deps.flyToScore(el)
       deps.sfx.play('up')
       round.ti++
@@ -116,7 +139,7 @@ export function mountWordFind(picks: ReadPick[], deps: ChallengeDeps): Challenge
   roundTimer = setTimeout(() => speakTarget(), 900 + picks.length * 60)
 
   return {
-    /* btnSay (v0:2086): repeat the target, leaving found words untouched. */
+    /* btnSay (v0:2086): repeat the target without re-dealing the page. */
     sayAgain: () => { if (roundTimer) clearTimeout(roundTimer); speakTarget() },
     teardown: () => {
       torn = true

@@ -1155,19 +1155,20 @@ describe('a deal moment — JT-010(1), the share of maths stays by tick', () => 
   })
 })
 
-describe('a reading page — JT-010(2), three builds to one find', () => {
+describe('a reading page — five builds to one find', () => {
   /*
-   * Joe: *"reading mix should be 3 build, 1 find. period."* — which is what
-   * balance.json has said all along. The bug was never the data (PB-038).
+   * Joe, JT-010(2): *"reading mix should be 3 build, 1 find. period."* — then,
+   * 4 December 2026: *"we need more of the word construction."* Five to one.
+   * The bug was never the data (PB-038).
    */
   const kinds = (a: ReturnType<typeof createAttainment>, n: number): string[] => {
     const h = createHarness(a)
     return Array.from({ length: n }, (_, page) => h.dealReading(page, () => 0)?.kind ?? 'none')
   }
 
-  it('gives one find page in four', () => {
+  it('gives one find page in six', () => {
     expect(kinds(createAttainment(), 8)).toEqual(
-      ['find', 'build', 'build', 'build', 'find', 'build', 'build', 'build'])
+      ['find', 'build', 'build', 'build', 'build', 'build', 'find', 'build'])
   })
 
   it('gives them every page as a find when building is unticked', () => {

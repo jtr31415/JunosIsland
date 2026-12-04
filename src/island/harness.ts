@@ -612,7 +612,9 @@ export interface Harness {
    * Which kind of reading page belongs at this page index, and which rung of
    * it — or null when neither reading path is ticked.
    *
-   * Joe, JT-010(2): *"reading mix should be 3 build, 1 find. period."* — so
+   * Joe, JT-010(2): *"reading mix should be 3 build, 1 find. period."* — and
+   * on 4 December 2026 *"we need more of the word construction"*, which made
+   * it five to one. Either way
    * the mix in `balance.json` decides the KIND, and the tickboxes only gate
    * it. That part is unchanged from A3.
    *

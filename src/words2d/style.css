@@ -66,8 +66,6 @@
   /* wavy = the tricky bit that breaks the rules; solid = a digraph/trigraph (one sound) */
   .word .tk{text-decoration:underline wavy;text-decoration-thickness:.06em;text-underline-offset:.16em}
   .word .di{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.16em}
-  .word.found{opacity:.45;scale:.88;outline:.4vmin solid #ffd166;
-    transition:opacity .35s,scale .35s}
   @keyframes pop{from{transform:scale(0) rotate(var(--rot,0deg))}to{transform:scale(1) rotate(var(--rot,0deg))}}
   @keyframes floaty{from{translate:0 -0.6vmin}to{translate:0 0.6vmin}}
 
