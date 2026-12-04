@@ -541,7 +541,7 @@ export function readAttainment(v: unknown): Attainment {
 }
 
 /** A number in [0,1). The island's `Rng`, narrowed to what this needs. */
-type Roll = () => number
+export type Roll = () => number
 
 /**
  * What a maths moment turned out to be.
@@ -592,6 +592,38 @@ export interface ReadingDeal { kind: PageKind; stage: number; recordStage: numbe
 
 /** An offer waiting to be put to the child, and which of B's two it is. */
 export interface Offer { path: Path; stage: number; kind: 'trickier' | 'takingAway' }
+
+/**
+ * A BUILD PAGE LEANS TO HER TOP RUNGS. Joe, 4 December 2026: *"include more
+ * difficult words"* — and, asked which lever, *"lean to her top rungs"*.
+ *
+ * The draw was uniform over every ticked reading rung, so a child with eight
+ * rungs ticked spelt `cat` exactly as often as `frost`. Each rung is now
+ * weighted by the SQUARE of its position among the ticked ones: with five
+ * ticked the top rung is 25 parts in 55 and the bottom is one, so the easy
+ * words still turn up — a page she cannot fail is worth having now and then —
+ * but most of what she spells is near the top of what she can read.
+ *
+ * ONE ROLL, as `pick` spends, and none on an empty ladder, so nothing
+ * downstream sees a different rng stream shape. A roll of 0 still lands on the
+ * bottom rung and a roll just under 1 on the top.
+ *
+ * BUILD ONLY. A find page keeps the uniform draw (JT-010(1), mirrored from
+ * maths), and `buildStageFor` still maps the result one rung down — the lag
+ * is a separate decision Joe was offered and did not take.
+ */
+export const BUILD_LEAN_POWER = 2
+export function leanToTop(ticked: readonly number[], roll: Roll): number | null {
+  if (!ticked.length) return null
+  const weights = ticked.map((_, i) => Math.pow(i + 1, BUILD_LEAN_POWER))
+  const total = weights.reduce((a, b) => a + b, 0)
+  let at = Math.min(1, Math.max(0, roll())) * total
+  for (let i = 0; i < ticked.length; i++) {
+    at -= weights[i] as number
+    if (at < 0) return ticked[i] as number
+  }
+  return ticked[ticked.length - 1] as number
+}
 
 export interface Harness {
   /** The ticked stages of a path, in ladder order. Empty is a real answer. */
@@ -1143,7 +1175,7 @@ export function createHarness(
       let stage: number | null
       let recordStage: number | null
       if (kind === 'build') {
-        const readingRung = this.pick('reading', roll)
+        const readingRung = leanToTop(this.levelFor('reading'), roll)
         if (readingRung !== null) {
           stage = buildStageFor(readingRung)
           recordStage = this.levelFor('building')[0] as number
