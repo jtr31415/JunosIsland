@@ -13,7 +13,7 @@ import { createFlow } from './flow'
 import type { Flow, Pet } from './flow'
 /* `special.ts` is three-free — a catalogue, a cadence and a predicate — so the
  * save path pays nothing for knowing which ids are real. */
-import { specialById } from './special'
+import { specialById, colourById } from './special'
 import type { PlacedSpecial } from './special'
 import type { Island, TileType } from './world/grid'
 import type { Axial } from './world/hex'
@@ -102,7 +102,7 @@ interface IslandSave {
    * "pending" counter to persist, so there is nothing here that can disagree
    * with the ladder.
    */
-  specials?: Array<{ at: { q: number; r: number }; id: string }>
+  specials?: Array<{ at: { q: number; r: number }; id: string; colour?: string }>
   /**
    * What the child is called.
    *
@@ -309,7 +309,17 @@ export function toSave(
     tilesEarned: flow.tilesEarned,
     honeymoonTiles: flow.honeymoonTiles,
     plot: flow.plot,
-    specials: flow.specials.map((s) => ({ at: { q: s.at.q, r: s.at.r }, id: s.id })),
+    /*
+     * THE COLOUR IS WRITTEN TOO, since 4 December 2026. It was not: the colour
+     * picker landed a commit after this line did and the save went on writing
+     * only where and which, so the pink tree she chose came back blue on the
+     * next visit. Found by reloading a real page, not by a test — every colour
+     * test built its flow in memory and never went through a save.
+     */
+    specials: flow.specials.map((s) => ({
+      at: { q: s.at.q, r: s.at.r }, id: s.id,
+      ...(s.colour ? { colour: s.colour } : {}),
+    })),
     childName,
     persistGranted,
   }
@@ -333,7 +343,7 @@ function readSpecials(v: unknown): Flow['specials'] {
   const seen = new Set<string>()
   for (const raw of v) {
     if (!raw || typeof raw !== 'object') continue
-    const r = raw as { at?: { q?: unknown; r?: unknown }; id?: unknown }
+    const r = raw as { at?: { q?: unknown; r?: unknown }; id?: unknown; colour?: unknown }
     if (typeof r.at?.q !== 'number' || typeof r.at?.r !== 'number') continue
     if (typeof r.id !== 'string' || specialById(r.id) === null) continue
     /* Two on one hex is not expressible through `siteSpecial`, so a save
@@ -342,7 +352,10 @@ function readSpecials(v: unknown): Flow['specials'] {
     const k = `${r.at.q},${r.at.r}`
     if (seen.has(k)) continue
     seen.add(k)
-    out.push({ at: { q: r.at.q, r: r.at.r }, id: r.id })
+    /* A colour this build does not know is dropped, not kept: the renderer
+     * falls back to the default for an item with none. */
+    const colour = typeof r.colour === 'string' && colourById(r.colour) ? r.colour : null
+    out.push({ at: { q: r.at.q, r: r.at.r }, id: r.id, ...(colour ? { colour } : {}) })
   }
   return out
 }

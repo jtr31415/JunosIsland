@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three'
 import { createWorld } from './scene'
+import { createSocketField } from './world/tiles'
 import { createOverlay } from './overlay'
 import { createPetField, SPECIES } from './pets'
 import meadowDay from './lighting/presets/meadow-day.json'
@@ -22,6 +23,7 @@ import { createPropField, footprintBelow, WALKING_HEIGHT } from './world/props'
 import { createSpecialField } from './world/specials'
 import {
   specialsWaiting, nextSpecial, upcomingSpecials, siteSpecial, canSiteSpecial,
+  specialsDue, siteableFor, ladderView,
   SPECIAL_COLOURS, DEFAULT_COLOUR, specialProgress, rewardsToNext,
 } from './special'
 import { createPlotHost } from './plot'
@@ -246,6 +248,20 @@ async function boot(): Promise<void> {
    */
   const specials = createSpecialField()
   world.scene.add(specials.group)
+  /*
+   * WHERE IT MAY GO, LIT. The panel says "tap where it should go" and until
+   * 4 December nothing showed where that was: `siteableFor` computed the
+   * hexes and nothing drew them, so a tap on the home tile, a mountain or the
+   * sea was simply ignored and she had no way to learn why. The socket field's
+   * own marker, in the gift bar's gold and lifted clear of the tile top. Not
+   * handed to `pick`, so it changes what she sees and nothing she can tap.
+   */
+  const siteGlow = createSocketField(world.models, 512,
+    { color: 0xfff27a, lift: 0.035, name: 'site-glow', glow: [0.52, 0.22] })
+  world.scene.add(siteGlow.group)
+  /* The renderer, borrowed from the frame loop for the gifts page's pictures. */
+  let painter: THREE.WebGLRenderer | null = null
+  world.onOverlayFrame(renderer => { painter = renderer })
 
   /*
    * The plot under construction (spec §2). Sited as soon as the child picks a
@@ -852,10 +868,16 @@ async function boot(): Promise<void> {
     '<span class="progress-row"><span class="progress-icon">\u{1F33F}</span>' +
     '<span class="progress-track"><i id="landFill"></i></span>' +
     '<b class="progress-left" id="landLeft"></b></span>' +
-    '<span class="progress-row"><span class="progress-icon">\u{2728}</span>' +
+    '<span class="progress-row progress-gift" role="button" tabindex="0" ' +
+    'aria-label="see your gifts"><span class="progress-icon">\u{2728}</span>' +
     '<span class="progress-track"><i id="giftFill"></i></span>' +
     '<b class="progress-left" id="giftLeft"></b></span>'
   document.body.append(progressBar)
+  /* The gift row opens the page of what is coming. Late-bound, because the
+   * page is built further down beside the panel it belongs with. */
+  progressBar.querySelector('.progress-gift')?.addEventListener('click', () => {
+    if (flow.phase === 'free' && !inCeremony) openGiftPage()
+  })
 
   function renderProgress(): void {
     const egg = document.getElementById('eggFill')
@@ -2137,8 +2159,68 @@ async function boot(): Promise<void> {
    */
   let paint = DEFAULT_COLOUR
 
+  /*
+   * NOT WHILE A PAGE IS OPEN. The phase goes back to `free` for a beat between
+   * the pages of one egg while the challenge panel stays up, and a `refresh` in
+   * that beat used to stand this panel on top of the page she was reading.
+   */
   const siting = (f: Flow): boolean =>
-    specialsWaiting(f) > sitingPaused && !inCeremony && f.phase === 'free'
+    specialsWaiting(f) > sitingPaused && !inCeremony && f.phase === 'free' &&
+    !overlay.isOpen()
+
+  /**
+   * Whether the panel is up, as last drawn — so the frame loop can notice when
+   * that has stopped being the right answer.
+   *
+   * THE PANEL FOLLOWS ITS CONDITION, NOT ITS CALLERS. `siting` depends on three
+   * things that change without a `refresh`: a ceremony unlocking, the challenge
+   * panel closing, and the phase settling. Each was a way for the special a new
+   * animal had just earned to sit invisible until she happened to tap something
+   * — found in a browser on 4 December 2026, where a hatch ended and nothing
+   * appeared. Rather than chase every exit, `giftDue` is compared each frame
+   * and the panel redrawn when it disagrees. Two integer comparisons a frame.
+   */
+  let giftShown = false
+  const giftDue = (): boolean => siting(flow) && nextSpecial(flow) !== null
+
+  /**
+   * How many she had been owed the last time the panel spoke up.
+   *
+   * Starts at what the SAVE says, so a child who comes back holding one gets
+   * the panel and not a fanfare for something that arrived yesterday. Session
+   * state on purpose — the ladder itself stays derived, and this counts
+   * announcements, not grants.
+   */
+  let announced = specialsDue(flow)
+
+  /**
+   * THE ARRIVAL. Until 4 December a special arriving was a panel appearing,
+   * which is a strange way to be handed a castle. Now the panel pops, a ring
+   * of sparks goes up from it, the win sound plays and she is TOLD what she
+   * has — by voice, because the names are flavour and not reading practice.
+   *
+   * Not a `ceremony`: nothing is awarded here. The reward that tipped the
+   * count was committed by its own ceremony before `siting` could turn true,
+   * and this locks no exits — she can tap the island straight through it.
+   */
+  function arrive(label: string): void {
+    giftInner.classList.remove('gift-arrive')
+    void giftInner.offsetWidth   // restart the animation if one is mid-flight
+    giftInner.classList.add('gift-arrive')
+    const sparks = document.createElement('div')
+    sparks.className = 'gift-sparks'
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('i')
+      s.style.setProperty('--turn', (i / 14) * 360 + 'deg')
+      s.style.setProperty('--far', 7 + (i % 3) * 3 + 'rem')
+      s.style.animationDelay = (i % 4) * 0.05 + 's'
+      sparks.append(s)
+    }
+    giftBox.append(sparks)
+    setTimeout(() => sparks.remove(), 1600)
+    sfx.play('win')
+    speech.speak(`A gift for you! You have ${label}!`)
+  }
 
   /*
    * NO BACKDROP DISMISS, deliberately, and it is the counterpart of
@@ -2173,9 +2255,17 @@ async function boot(): Promise<void> {
   function renderGift(): void {
     const next = nextSpecial(flow)
     const on = siting(flow) && next !== null
+    giftShown = on
     giftBox.classList.toggle('hide', !on)
     giftInner.replaceChildren()
+    /* Lit only while the question is "where?" — once she has pointed, the
+     * thing itself is standing there and the glow would be asking again. */
+    siteGlow.sync(on && !proposed ? [...siteableFor(flow)] : [])
     if (!on || !next) return
+    if (specialsDue(flow) > announced) {
+      announced = specialsDue(flow)
+      arrive(next.label)
+    }
 
     const ask = document.createElement('div')
     ask.className = 'offer-ask'
@@ -2262,6 +2352,72 @@ async function boot(): Promise<void> {
       later.onclick = () => putGiftAway()
       giftInner.append(later)
     }
+  }
+
+  /* ---------- the gifts page ----------
+   *
+   * Joe: *"we somehow need to hint at whats coming in the future."* The whole
+   * ladder as a page she can visit: what she has placed, what she is holding,
+   * the next one plainly, and everything after it as a silhouette. Opened from
+   * the gift row of the progress bar, because that bar is the thing that is
+   * filling toward it. `ladderView` decides what each card is; this draws it.
+   */
+  const giftPage = document.createElement('div')
+  giftPage.className = 'overlay gift-page hide'
+  const giftPageInner = document.createElement('div')
+  giftPageInner.className = 'chunk overlay-panel gift-page-panel'
+  giftPage.append(giftPageInner)
+  document.body.append(giftPage)
+  const closeGiftPage = (): void => { giftPage.classList.add('hide') }
+  giftPage.addEventListener('pointerdown', e => {
+    if (e.target === giftPage) closeGiftPage()
+  })
+
+  const RUNG_BADGE: Record<string, string> = {
+    placed: '\u2713', yours: '\u{1F381}', next: '\u2728', later: '',
+  }
+  function openGiftPage(): void {
+    giftPageInner.replaceChildren()
+    const title = document.createElement('div')
+    title.className = 'gift-page-title'
+    title.textContent = 'Your gifts'
+    const shut = document.createElement('button')
+    shut.className = 'chunk chunk-button gift-page-x'
+    shut.textContent = '\u2715'
+    shut.setAttribute('aria-label', 'close')
+    shut.onclick = closeGiftPage
+    const grid = document.createElement('div')
+    grid.className = 'gift-grid'
+    for (const rung of ladderView(flow)) {
+      const card = document.createElement('div')
+      card.className = 'gift-card ' + rung.state
+      const pic = document.createElement('img')
+      pic.className = 'gift-card-pic'
+      pic.alt = ''
+      card.append(pic)
+      const badge = RUNG_BADGE[rung.state]
+      if (badge) {
+        const b = document.createElement('span')
+        b.className = 'gift-card-badge'
+        b.textContent = badge
+        card.append(b)
+      }
+      const name = document.createElement('div')
+      name.className = 'gift-card-name'
+      /* A silhouette keeps its name to itself: that is the surprise. */
+      name.textContent = rung.state === 'later' ? '?' : rung.special.label
+      card.append(name)
+      card.setAttribute('aria-label',
+        rung.state === 'later' ? 'a surprise for later' : rung.special.label)
+      grid.append(card)
+      if (painter) {
+        void specials.portrait(painter, rung.special.id, rung.colour).then(url => {
+          if (url) pic.src = url
+        })
+      }
+    }
+    giftPageInner.append(shut, title, grid)
+    giftPage.classList.remove('hide')
   }
 
   function renderOffer(): void {
@@ -2443,6 +2599,8 @@ async function boot(): Promise<void> {
     props.update(dt, t)
     /* The magic trees twinkle. Same clock as the clouds, so nothing drifts. */
     specials.update(dt, t)
+    siteGlow.pulse(t)
+    if (giftDue() !== giftShown) renderGift()
     egg.update(dt, t)
     // Before update, so a tap arriving this frame meets a target sized for the
     // shot it is drawn in. The proxies are world-space spheres and the camera

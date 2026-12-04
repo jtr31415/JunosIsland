@@ -17,7 +17,7 @@ import {
   SPECIALS, specialById, rewardsTaken, specialsDue, specialsWaiting,
   nextSpecial, upcomingSpecials, canSiteSpecial, siteSpecial, siteableFor,
   specialProgress, rewardsToNext, nextSpecialAt,
-  specialAt,
+  specialAt, ladderView,
 } from '../../src/island/special'
 import { createFlow } from '../../src/island/flow'
 import type { Flow, Pet } from '../../src/island/flow'
@@ -292,9 +292,31 @@ describe('the save round-trip', () => {
     f = siteSpecial(f, { q: 2, r: 0 })
     const back = fromSave(toSave(f, true)).flow
     expect(back.specials).toEqual([
-      { at: { q: 1, r: 0 }, id: SPECIALS[0]?.id },
-      { at: { q: 2, r: 0 }, id: SPECIALS[1]?.id },
+      { at: { q: 1, r: 0 }, id: SPECIALS[0]?.id, colour: 'blue' },
+      { at: { q: 2, r: 0 }, id: SPECIALS[1]?.id, colour: 'blue' },
     ])
+  })
+
+  it('carries the colour she painted it — a pink tree does not come back blue', () => {
+    /*
+     * The bug this pins, found by reloading a real page on 4 December 2026: the
+     * save wrote where and which and never the colour, so every special reverted
+     * to the default on the next visit. The assertion above used to expect
+     * exactly that loss, because it was written before the colour picker was.
+     */
+    let f = withRewards(first + every)
+    f = siteSpecial(f, { q: 1, r: 0 }, 'pink')
+    f = siteSpecial(f, { q: 2, r: 0 }, 'purple')
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(f, true)))).flow
+    expect(back.specials.map((p) => p.colour)).toEqual(['pink', 'purple'])
+  })
+
+  it('drops a colour this build does not know, and keeps the item', () => {
+    const f = siteSpecial(withRewards(first), { q: 1, r: 0 }, 'pink')
+    const raw = JSON.parse(JSON.stringify(toSave(f, true)))
+    raw.specials[0].colour = 'octarine'
+    const back = fromSave(raw).flow
+    expect(back.specials).toEqual([{ at: { q: 1, r: 0 }, id: SPECIALS[0]?.id }])
   })
 
   /*
@@ -405,6 +427,52 @@ describe('progress toward the next one', () => {
       const f = withRewards(n)
       const left = rewardsToNext(f)
       if (left === 0) expect(specialsDue(f)).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('the page of what is coming — ladderView', () => {
+  /*
+   * Joe: *"we somehow need to hint at whats coming in the future."* The page
+   * shows the next one plainly and the rest as silhouettes; these pin which
+   * card is which, because that split IS the hint.
+   */
+  const states = (f: Flow): string[] => ladderView(f).map((r) => r.state)
+
+  it('lists every special, in ladder order, exactly once', () => {
+    expect(ladderView(withRewards(0)).map((r) => r.special.id))
+      .toEqual(SPECIALS.map((s) => s.id))
+  })
+
+  it('before anything is owed: one next, the rest silhouettes', () => {
+    const s = states(withRewards(0))
+    expect(s[0]).toBe('next')
+    expect(s.slice(1).every((x) => x === 'later')).toBe(true)
+  })
+
+  it('the one in her hand is hers, and the one after it is next', () => {
+    const s = states(withRewards(first))
+    expect(s.slice(0, 3)).toEqual(['yours', 'next', 'later'])
+  })
+
+  it('shows several as hers when she has let them stack up', () => {
+    const s = states(withRewards(first + every * 2))
+    expect(s.slice(0, 5)).toEqual(['yours', 'yours', 'yours', 'next', 'later'])
+  })
+
+  it('a placed one stays placed, in the colour she painted it', () => {
+    const f = siteSpecial(withRewards(first + every), { q: 1, r: 0 }, 'pink')
+    const view = ladderView(f)
+    expect(view[0]).toMatchObject({ state: 'placed', colour: 'pink' })
+    expect(view.slice(1, 4).map((r) => r.state)).toEqual(['yours', 'next', 'later'])
+  })
+
+  it('names exactly one next until the top, and none once all are owed', () => {
+    for (let taken = 0; taken < first + every * (SPECIALS.length + 2); taken++) {
+      const s = states(withRewards(taken))
+      const due = specialsDue(withRewards(taken))
+      expect(s.filter((x) => x === 'next')).toHaveLength(due >= SPECIALS.length ? 0 : 1)
+      expect(s.filter((x) => x === 'yours')).toHaveLength(due)
     }
   })
 })

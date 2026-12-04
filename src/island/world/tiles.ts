@@ -230,7 +230,17 @@ export function createTileField(models: TileModels, capacity = 512): TileField {
  * The island continuously, gently asks (brief section 13): a socket is an
  * invitation, never a demand, so it glows rather than nags.
  */
-export function createSocketField(models: TileModels, capacity = 128): {
+export function createSocketField(
+  models: TileModels, capacity = 128,
+  /*
+   * The same marker serves a second job since 4 December 2026: lighting the
+   * hexes that would take the special she is holding. Those sit ON a tile
+   * rather than in open water, so they need a hair more lift to clear its top
+   * face, their own colour so the two invitations are not confused, and a name
+   * that is not `sockets`.
+   */
+  look: { color?: number; lift?: number; name?: string; glow?: readonly [number, number] } = {},
+): {
   group: THREE.Group
   sync(list: Axial[]): void
   coordOf(instanceId: number): Axial | undefined
@@ -239,11 +249,13 @@ export function createSocketField(models: TileModels, capacity = 128): {
 } {
   const geo = models.geometry.grass
   const mat = new THREE.MeshBasicMaterial({
-    color: 0xffe9a8, transparent: true, opacity: 0.42, depthWrite: false,
+    color: look.color ?? 0xffe9a8, transparent: true, opacity: 0.42, depthWrite: false,
   })
+  const lift = look.lift ?? 0.02
+  const [glowBase, glowSwing] = look.glow ?? [0.30, 0.14]
   const im = new THREE.InstancedMesh(geo, mat, capacity)
   im.count = 0
-  im.name = 'sockets'
+  im.name = look.name ?? 'sockets'
   im.frustumCulled = false
 
   const group = new THREE.Group()
@@ -259,14 +271,17 @@ export function createSocketField(models: TileModels, capacity = 128): {
       im.count = Math.min(list.length, capacity)
       list.slice(0, capacity).forEach((a, i) => {
         const w = toWorld(a, models.size)
-        m.makeTranslation(w.x, 0.02, w.z)
+        m.makeTranslation(w.x, lift, w.z)
         im.setMatrixAt(i, m)
       })
       im.instanceMatrix.needsUpdate = true
       im.computeBoundingSphere()
     },
     coordOf(instanceId: number) { return list[instanceId] },
-    pulse(t: number) { mat.opacity = 0.30 + Math.sin(t * 2.6) * 0.14 },
+    /* Base and swing. A marker over open water reads at 0.30; one laid over
+     * green grass needs to be nearly twice that before it reads at all, which
+     * the first attempt at the siting glow found out by being invisible. */
+    pulse(t: number) { mat.opacity = glowBase + Math.sin(t * 2.6) * glowSwing },
     setVisible(v: boolean) { group.visible = v },
   }
 }

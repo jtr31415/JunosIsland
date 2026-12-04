@@ -1119,3 +1119,109 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
 /* Named, empty, and plainly not yet a thing you can switch on. */
 .grownups-reserved { opacity: .45; }
 .grownups-reserved .grownups-tick { pointer-events: none; }
+
+/* ---- special items: the arrival, and the page of what is coming ----
+ *
+ * Added 4 December 2026. The arrival is the panel's own pop plus a ring of
+ * sparks thrown from it; nothing dims and nothing blocks (brief §19), so she
+ * can tap the island straight through the moment.
+ */
+.gift-arrive { animation: gift-arrive .7s var(--ease-pop) both; }
+@keyframes gift-arrive {
+  0% { transform: translateY(40%) scale(.5); opacity: 0 }
+  60% { transform: translateY(-4%) scale(1.06); opacity: 1 }
+  100% { transform: none; opacity: 1 }
+}
+
+.overlay.gift-overlay > .gift-sparks {
+  position: fixed;
+  left: 50%;
+  bottom: 16vh;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.gift-sparks > i {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  margin: -.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, #ffd76a 45%, rgba(255, 215, 106, 0) 70%);
+  animation: gift-spark 1.2s ease-out both;
+}
+@keyframes gift-spark {
+  from { transform: rotate(var(--turn)) translateY(0) scale(.4); opacity: 1 }
+  to { transform: rotate(var(--turn)) translateY(calc(var(--far) * -1)) scale(1.5); opacity: 0 }
+}
+
+/* The gift row of the progress bar is a way in, so it must look tappable
+   without shouting: the bar is a HUD and this is its one door. */
+.progress-gift { cursor: pointer; border-radius: 999px; }
+.progress-gift:active { transform: scale(.97); }
+
+.gift-page-panel {
+  position: relative;
+  width: min(94vw, 52rem);
+  padding: 1.2rem 1.4rem 1.6rem;
+  animation: gift-arrive .35s var(--ease-pop) both;
+}
+.gift-page-title {
+  font-size: clamp(1.3rem, 3.6vmin, 2rem);
+  font-weight: 900;
+  text-align: center;
+  color: var(--ink);
+  margin-bottom: .9rem;
+}
+.gift-page-x {
+  position: absolute;
+  top: .7rem;
+  right: .7rem;
+  width: clamp(2.6rem, 7vmin, 3.4rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: clamp(1.1rem, 3vmin, 1.5rem);
+}
+.gift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(6.5rem, 17vmin, 9rem), 1fr));
+  gap: .8rem;
+}
+.gift-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  padding: .5rem .4rem .6rem;
+  border-radius: 1rem;
+  background: rgba(35, 64, 79, .06);
+}
+.gift-card.yours, .gift-card.next { background: rgba(240, 166, 60, .2); }
+.gift-card-pic {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+/* Empty until its picture arrives; an <img> with no src draws a broken frame. */
+.gift-card-pic:not([src]) { visibility: hidden; }
+/* THE SILHOUETTE. The real picture with its light taken away, so the shape is
+   exactly the thing she will get and nothing else about it is given up. */
+.gift-card.later .gift-card-pic { filter: brightness(0); opacity: .28; }
+.gift-card-name {
+  font-size: clamp(.8rem, 2.2vmin, 1.05rem);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.gift-card-name::first-letter { text-transform: uppercase; }
+.gift-card.later .gift-card-name { opacity: .45; }
+.gift-card-badge {
+  position: absolute;
+  top: .3rem;
+  right: .45rem;
+  font-size: clamp(1rem, 2.6vmin, 1.3rem);
+}
+.gift-card.placed .gift-card-badge { color: #2f7d32; font-weight: 900; }

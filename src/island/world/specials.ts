@@ -142,6 +142,20 @@ export interface SpecialField {
   ): Promise<void>
   /** Turns the sparkle haloes. Driven by the frame loop, like the clouds. */
   update(dt: number, t: number): void
+  /**
+   * A small picture of one, for the page that shows what is coming.
+   *
+   * Drawn with the game's OWN renderer into an off-screen target and read back
+   * as a PNG data URL, so the picture is the real model in the real paint and
+   * there is no baked thumbnail to drift from it. A second WebGL context would
+   * have been simpler and is what a mid-range tablet can least afford.
+   *
+   * Cached per id and colour. Null when the model will not load, or where
+   * there is no canvas to read back into.
+   */
+  portrait(
+    renderer: THREE.WebGLRenderer, id: string, colour: string, px?: number,
+  ): Promise<string | null>
 }
 
 export function createSpecialField(base = ''): SpecialField {
@@ -400,8 +414,81 @@ export function createSpecialField(base = ''): SpecialField {
   return halo
   }
 
+  const portraits = new Map<string, string>()
+
   return {
     group,
+
+    async portrait(renderer, id, colour, px = 192) {
+      const ck = `${id}:${colour}:${px}`
+      const hit = portraits.get(ck)
+      if (hit) return hit
+      const spec = specialById(id)
+      if (!spec || typeof document === 'undefined') return null
+      let obj: THREE.Object3D
+      try {
+        obj = await modelFor(spec.model)
+        await paint(obj, spec, colour)
+      } catch {
+        return null
+      }
+      obj.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(obj)
+      const centre = box.getCenter(new THREE.Vector3())
+      const reach = box.getSize(new THREE.Vector3()).length() * 0.5 || 1
+
+      const scene = new THREE.Scene()
+      scene.add(obj, new THREE.HemisphereLight(0xffffff, 0x8fa3ad, 2.4))
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2)
+      sun.position.set(2, 4, 3)
+      scene.add(sun)
+      /* Orthographic and from the game's own three-quarter side, so a well and
+       * a castle are each framed to fill the card and read as the same things
+       * she will see standing on the island. */
+      const cam = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0.01, reach * 8)
+      cam.position.copy(centre).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(reach * 3))
+      cam.lookAt(centre)
+
+      const target = new THREE.WebGLRenderTarget(px, px)
+      target.texture.colorSpace = THREE.SRGBColorSpace
+      const buf = new Uint8Array(px * px * 4)
+      /* Every piece of renderer state touched here is put back: this runs
+       * between two frames of a live game. */
+      const was = {
+        target: renderer.getRenderTarget(),
+        colour: renderer.getClearColor(new THREE.Color()),
+        alpha: renderer.getClearAlpha(),
+        scissor: renderer.getScissorTest(),
+      }
+      try {
+        renderer.setScissorTest(false)
+        renderer.setRenderTarget(target)
+        renderer.setClearColor(0x000000, 0)
+        renderer.clear()
+        renderer.render(scene, cam)
+        renderer.readRenderTargetPixels(target, 0, 0, px, px, buf)
+      } finally {
+        renderer.setRenderTarget(was.target)
+        renderer.setClearColor(was.colour, was.alpha)
+        renderer.setScissorTest(was.scissor)
+        target.dispose()
+      }
+
+      const canvas = document.createElement('canvas')
+      canvas.width = px
+      canvas.height = px
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return null
+      const img = ctx.createImageData(px, px)
+      /* A render target's rows run bottom-up; a canvas's run top-down. */
+      for (let y = 0; y < px; y++) {
+        img.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4)
+      }
+      ctx.putImageData(img, 0, 0)
+      const url = canvas.toDataURL('image/png')
+      portraits.set(ck, url)
+      return url
+    },
 
     async sync(placed, hexSize, surface) {
       for (const p of placed) {

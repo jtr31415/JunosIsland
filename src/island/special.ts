@@ -341,6 +341,43 @@ export function nextSpecial(f: Flow): Special | null {
 export const upcomingSpecials = (f: Flow): readonly Special[] =>
   SPECIALS.slice(f.specials.length)
 
+/**
+ * THE WHOLE LADDER AS SHE WOULD SEE IT ON A PAGE — Joe: *"we somehow need to
+ * hint at whats coming in the future."*
+ *
+ * Four states, and the split between the last two is the hint itself:
+ *
+ *   - `placed`  standing on her island, in the colour she painted it;
+ *   - `yours`   owed and not yet sited — in her hand, or queued behind it;
+ *   - `next`    the one she is working toward, shown plainly and NAMED, so the
+ *               third bar is filling toward something she can see;
+ *   - `later`   everything after that, a silhouette with no name. She can see
+ *               there is a castle-shaped thing at the end and not what it is.
+ *
+ * Placed is read by ID rather than by position, so an item she has sited stays
+ * sited on this page whatever happens to the order of the list above it.
+ */
+export type RungState = 'placed' | 'yours' | 'next' | 'later'
+export interface LadderRung {
+  special: Special
+  state: RungState
+  /** The paint to draw it in: hers if she has placed it, the default if not. */
+  colour: string
+}
+
+export function ladderView(f: Flow): LadderRung[] {
+  let owed = specialsWaiting(f)
+  let nextGiven = false
+  return SPECIALS.map((special) => {
+    const stood = f.specials.find((p) => p.id === special.id)
+    if (stood) return { special, state: 'placed', colour: stood.colour ?? DEFAULT_COLOUR }
+    let state: RungState = 'later'
+    if (owed > 0) { owed--; state = 'yours' }
+    else if (!nextGiven) { nextGiven = true; state = 'next' }
+    return { special, state, colour: DEFAULT_COLOUR }
+  })
+}
+
 /** Is a special standing on this hex already? */
 export const specialAt = (f: Flow, a: Axial): PlacedSpecial | null =>
   f.specials.find((s) => key(s.at) === key(a)) ?? null
