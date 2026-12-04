@@ -27,11 +27,22 @@ import type { ChallengeDeps, ChallengeHandle } from './mount'
  *  target is spoken, plus the time it takes to hear it begin. */
 export const JUST_FOUND_MS = 1300
 
-export function mountWordFind(picks: ReadPick[], deps: ChallengeDeps): ChallengeHandle {
+/**
+ * `targets` is how many of the words are asked for; the rest are decoys that
+ * sit on the page and are never the answer. Omitted, every word is asked for,
+ * which is what the 2D game does and what parity compares.
+ */
+export function mountWordFind(
+  picks: ReadPick[], deps: ChallengeDeps, targets = picks.length,
+): ChallengeHandle {
   // Renderer-owned state (v0:840-842). fredToken has no role here, but the
   // teardown must still cancel this mount's pending timer and speech.
   let round = {
-    order: shuffle(defaultRng, picks.map((_, i) => i)),
+    /* Shuffled first and THEN cut, so which words are decoys is as random as
+     * the order they are asked in — and the shuffle spends exactly the
+     * randomness it always did. */
+    order: shuffle(defaultRng, picks.map((_, i) => i))
+      .slice(0, Math.max(1, Math.min(picks.length, Math.floor(targets)))),
     ti: 0,
     wrongs: 0,
     picks,

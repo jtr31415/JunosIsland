@@ -32,7 +32,7 @@ export interface Balance {
    * a replacement — see `honeymoonPay`.
    */
   pay: { item: number; honeymoon: number }
-  pages: { maxFindWords: number; mix: PageKind[] }
+  pages: { maxFindWords: number; findTargets?: number; mix: PageKind[] }
   governor: {
     /**
      * How long the island stays a sandbox — the opening stretch in which no wall
@@ -204,7 +204,13 @@ export interface Balance {
    * at these numbers puts the castle at reward 267, which is a very long game.
    * Shortening `every`, or shortening `SPECIALS`, are both one-line edits.
    */
-  special: { first: number; every: number }
+  special: {
+    first: number; every: number
+    /** Points one newly filled quality dot is worth. See `merit.ts`. */
+    merit?: { dot: number }
+    /** How a reward's worth decays while nothing improves. See `merit.ts`. */
+    grind?: { grace: number; slope: number; floor: number }
+  }
   unlocks: Array<{ type: string; tiles: number; pets: number }>
 }
 
@@ -623,10 +629,9 @@ export function pageKind(pageIndex: number): PageKind {
  *
  * Nine rather than twelve was the 25%: same pay, a quarter less to do.
  *
- * SIX SINCE 4 DECEMBER 2026. Joe: *"make the sound2word game a bit shorter."*
- * It is a third off rather than a sliver because the same message keeps a found
- * word on the page (`wordFind.ts`): she now searches all six for every one of
- * the six, where a nine-word page used to shrink to nothing as she went. Pages
+ * BRIEFLY SIX, on 4 December 2026 — Joe: *"make the sound2word game a bit
+ * shorter"* — and back to nine the same day, with the shortening moved to how
+ * many are ASKED FOR. See `findTargets` below. Pages
  * shorter than the cap are untouched, so the ramp a child climbs at the start of
  * a sitting still ramps — this only takes the top off.
  *
@@ -645,6 +650,22 @@ export function pageKind(pageIndex: number): PageKind {
  * replace `balance.pages` wholesale after import (`applyDevBalance`).
  */
 export const maxFindWords = (): number => Math.max(1, balance.pages.maxFindWords)
+
+/**
+ * How many of the words on a find page she is actually ASKED for.
+ *
+ * Joe, 4 December 2026, an hour after the cap went to six: *"keep it at 9, but
+ * it doesnt need all 9 to go through, keep that at 6 plus 3 decoys."* So the
+ * page is nine words again and six of them are called; the other three are
+ * never the answer. That is a shorter game on a FULLER page — the last word is
+ * found among four, not by being the one left over, which is the same idea as
+ * keeping a found word on the page and goes further.
+ *
+ * A page shorter than this asks for every word on it: three decoys on a
+ * four-word page would be a one-word game.
+ */
+export const findTargets = (): number =>
+  Math.max(1, balance.pages.findTargets ?? balance.pages.maxFindWords)
 
 /**
  * The A6 report's thresholds, read through a function for the same reason

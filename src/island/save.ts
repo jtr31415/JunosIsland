@@ -103,6 +103,8 @@ interface IslandSave {
    * with the ladder.
    */
   specials?: Array<{ at: { q: number; r: number }; id: string; colour?: string }>
+  /** The special meter (`merit.ts`). Absent on saves from before 4 Dec 2026. */
+  gift?: { points: number; seenRewards: number; sinceMerit: number; highs: Record<string, number> }
   /**
    * What the child is called.
    *
@@ -320,9 +322,39 @@ export function toSave(
       at: { q: s.at.q, r: s.at.r }, id: s.id,
       ...(s.colour ? { colour: s.colour } : {}),
     })),
+    ...(flow.gift ? { gift: {
+      points: flow.gift.points, seenRewards: flow.gift.seenRewards,
+      sinceMerit: flow.gift.sinceMerit, highs: { ...flow.gift.highs },
+    } } : {}),
     childName,
     persistGranted,
   }
+}
+
+/**
+ * The special meter, or null for a save from before it existed — which
+ * `settleGift` reads as "provision her first for the next reward".
+ *
+ * Every number is clamped to something a meter could hold. A damaged block is
+ * dropped whole rather than half-read: null re-provisions her generously,
+ * while a zeroed `points` beside a real `seenRewards` would quietly cost her
+ * everything she had earned toward the next one.
+ */
+function readGift(v: unknown): Flow['gift'] {
+  if (!v || typeof v !== 'object') return null
+  const g = v as Record<string, unknown>
+  const n = (x: unknown): number | null =>
+    typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null
+  const points = n(g.points), seen = n(g.seenRewards), since = n(g.sinceMerit)
+  if (points === null || seen === null || since === null) return null
+  const highs: Record<string, number> = {}
+  if (g.highs && typeof g.highs === 'object') {
+    for (const [k, val] of Object.entries(g.highs as Record<string, unknown>)) {
+      const d = n(val)
+      if (d !== null) highs[k] = d
+    }
+  }
+  return { points, seenRewards: Math.floor(seen), sinceMerit: Math.floor(since), highs }
 }
 
 /**
@@ -485,6 +517,7 @@ export function fromSave(save: IslandSave | null): Loaded {
         ? Math.max(0, save.honeymoonTiles) : 0,
       plot: readPlot(save.plot),
       specials: readSpecials(save.specials),
+      gift: readGift(save.gift),
       /*
        * Never mid-challenge, so a reload cannot strand the child in a round
        * they are unable to finish.

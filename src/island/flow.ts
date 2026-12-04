@@ -15,7 +15,7 @@ import { key } from './world/hex'
 import type { Axial } from './world/hex'
 /* Type-only, so the cycle is erased: `special.ts` imports `Flow` from here and
  * this imports nothing from it at runtime. */
-import type { PlacedSpecial } from './special'
+import type { PlacedSpecial, GiftState } from './special'
 import { buildableSockets, landedType, landOffer, canBeRock } from './world/coast'
 import { wouldSeal, sealedHexes } from './world/walk'
 import { keepOutFor, NATIVE_HEX_SIZE } from './world/mountains'
@@ -199,6 +199,12 @@ export interface Flow {
    * movable"*, so nothing here ever removes or rewrites an entry.
    */
   specials: readonly PlacedSpecial[]
+  /**
+   * The meter the next special is bought from (`merit.ts`). Null until the
+   * first `settleGift`, which is how an island from before the meter is told
+   * apart from one that has simply earned nothing yet.
+   */
+  gift: GiftState | null
 }
 
 export function createFlow(): Flow {
@@ -219,6 +225,7 @@ export function createFlow(): Flow {
     readHeld: false,
     sumHeld: false,
     specials: [],
+    gift: null,
   }
 }
 

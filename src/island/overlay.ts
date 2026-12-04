@@ -44,7 +44,7 @@ import type { Sfx } from '../platform/audio'
 import type { ReadPick } from '../core/generators/read'
 import type { BuildItem } from '../core/generators/build'
 import type { SumItem } from '../core/generators/sums'
-import { balance } from './balance'
+import { balance, findTargets } from './balance'
 import { createBreakWatch } from './governors'
 import { createAttemptTally } from './attempts'
 import type { AttemptEvent } from './attempts'
@@ -587,7 +587,7 @@ export function createOverlay(root: HTMLElement, host: OverlayHost): Overlay {
       layer.classList.toggle('staged', staged)
       again.classList.remove('hide')
       layer.classList.remove('hide')
-      handle = mountWordFind(picks, deps())
+      handle = mountWordFind(picks, deps(), findTargets())
     },
 
     openBuild(item, staged = false) {

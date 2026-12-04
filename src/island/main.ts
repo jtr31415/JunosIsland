@@ -11,6 +11,7 @@
 import * as THREE from 'three'
 import { createWorld } from './scene'
 import { createSocketField } from './world/tiles'
+import { settleGift, meritScores } from './merit'
 import { createOverlay } from './overlay'
 import { createPetField, SPECIES } from './pets'
 import meadowDay from './lighting/presets/meadow-day.json'
@@ -512,9 +513,19 @@ async function boot(): Promise<void> {
   let calmColours = loaded.calmColours
   applyWordColours(document.body, calmColours)
 
-  const persist = (): Promise<void> =>
-    saveIsland(store, PROFILE, flow, opening.seen(), childName, persistGranted,
+  /*
+   * THE SPECIAL METER IS SETTLED WHEREVER THE STATE IS LOOKED AT OR WRITTEN.
+   * `settleGift` credits whatever has changed since it last ran — a reward
+   * taken, a quality dot filled — and is a no-op otherwise, so there is no
+   * "remember to call it when X happens". Before every save, so what reaches
+   * storage has been paid; before every refresh, so the bar is never behind.
+   */
+  const settle = (): void => { flow = settleGift(flow, meritScores(attainment)) }
+  const persist = (): Promise<void> => {
+    settle()
+    return saveIsland(store, PROFILE, flow, opening.seen(), childName, persistGranted,
       attainment, onceFlags, calmColours, opened)
+  }
 
   /**
    * Save, wait for it, and come back with proof.
@@ -543,6 +554,7 @@ async function boot(): Promise<void> {
   }
 
   flow = loaded.flow
+  settle()   // before anything reads how many specials she is owed
 
   /**
    * Who is in the egg: someone they have not met, while there is anyone left.
@@ -784,6 +796,7 @@ async function boot(): Promise<void> {
   }
 
   function refresh(): void {
+    settle()
     // The plot's coord is passed so its socket stops glowing underneath it.
     world.setIsland(flow.island, flow.plot?.at ?? null)
     /*

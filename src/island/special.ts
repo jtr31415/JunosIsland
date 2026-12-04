@@ -252,6 +252,32 @@ export interface PlacedSpecial {
 export const rewardsTaken = (f: Flow): number => f.tilesEarned + f.pets.length
 
 /**
+ * The meter a special is bought from, since 4 December 2026 — see `merit.ts`,
+ * which owns how it fills and why it is recorded rather than derived.
+ *
+ * `points` only ever rises, which is the one property everything below needs.
+ */
+export interface GiftState {
+  /** Merit and volume together. What every function below reads. */
+  points: number
+  /** The reward count the meter has already been paid for. */
+  seenRewards: number
+  /** Rewards taken since a quality dot last filled — what makes grinding dearer. */
+  sinceMerit: number
+  /** The most dots each rung has ever shown, keyed `path:stage`. Never falls. */
+  highs: Readonly<Record<string, number>>
+}
+
+/**
+ * Where she is on the meter.
+ *
+ * A flow that has never been settled reads as its reward count, one point a
+ * reward — which is exactly what this file did before the meter existed, so an
+ * unsettled flow behaves as the game always has rather than as an empty one.
+ */
+export const giftPoints = (f: Flow): number => f.gift ? f.gift.points : rewardsTaken(f)
+
+/**
  * How many she has been OWED across the whole game so far.
  *
  * The first lands at `balance.special.first` rewards and they come every
@@ -260,7 +286,7 @@ export const rewardsTaken = (f: Flow): number => f.tilesEarned + f.pets.length
  */
 export function specialsDue(f: Flow): number {
   const { first, every } = balance.special
-  const taken = rewardsTaken(f)
+  const taken = giftPoints(f)
   if (taken < first) return 0
   const n = 1 + Math.floor((taken - first) / Math.max(1, every))
   return Math.min(n, SPECIALS.length)
@@ -296,7 +322,9 @@ export function nextSpecialAt(f: Flow): number | null {
  */
 export function rewardsToNext(f: Flow): number | null {
   const at = nextSpecialAt(f)
-  return at === null ? null : Math.max(0, at - rewardsTaken(f))
+  /* Rounded UP: points can be fractional once grinding has made a reward
+   * worth less than one, and "0 left" with nothing arriving would be a lie. */
+  return at === null ? null : Math.max(0, Math.ceil(at - giftPoints(f) - 1e-9))
 }
 
 /**
@@ -315,7 +343,7 @@ export function specialProgress(f: Flow): number {
   const { first, every } = balance.special
   const from = due === 0 ? 0 : first + (due - 1) * Math.max(1, every)
   const span = Math.max(1, at - from)
-  return Math.min(1, Math.max(0, (rewardsTaken(f) - from) / span))
+  return Math.min(1, Math.max(0, (giftPoints(f) - from) / span))
 }
 
 /**

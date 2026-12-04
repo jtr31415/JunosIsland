@@ -265,3 +265,56 @@ describe('sayAgain (btnSay, v0:2086)', () => {
     expect(after).not.toBe(first)
   })
 })
+
+describe('six asked for, three decoys — Joe, 4 December 2026', () => {
+  /*
+   * *"keep it at 9, but it doesnt need all 9 to go through, keep that at 6
+   * plus 3 decoys."* The page shows every word; only `targets` of them are
+   * ever called, and the round ends when those are found.
+   */
+  const NINE = ['sat', 'sit', 'pin', 'pan', 'dog', 'dig', 'cup', 'cap', 'hen']
+    .map(w => ({ w, cls: 'green' as const }))
+  let host: HTMLElement
+  beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host) })
+  afterEach(() => { host.remove() })
+
+  const play = (targets?: number) => {
+    const d = makeDeps(host)
+    mountWordFind(NINE, d, targets)
+    vi.advanceTimersByTime(900 + NINE.length * 60 + 50)
+    const asked: string[] = []
+    for (let i = 0; i < NINE.length + 2; i++) {
+      if ((d.celebrate as ReturnType<typeof vi.fn>).mock.calls.length) break
+      const spoken = (d.speech.speak as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as string
+      asked.push(spoken)
+      tap([...host.querySelectorAll<HTMLElement>('.word')].find(w => w.textContent === spoken)!)
+      vi.advanceTimersByTime(900)
+    }
+    return { d, asked }
+  }
+
+  it('shows all nine and celebrates after six', () => {
+    const { d, asked } = play(6)
+    expect(host.querySelectorAll('.word')).toHaveLength(9)
+    expect(asked).toHaveLength(6)
+    expect(new Set(asked).size).toBe(6)
+    expect(d.celebrate).toHaveBeenCalledTimes(1)
+    expect(d.onWrong).not.toHaveBeenCalled()
+  })
+
+  it('a decoy is a wrong answer like any other word that was not asked for', () => {
+    const d = makeDeps(host)
+    mountWordFind(NINE, d, 1)
+    vi.advanceTimersByTime(900 + NINE.length * 60 + 50)
+    const spoken = (d.speech.speak as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0]
+    tap([...host.querySelectorAll<HTMLElement>('.word')].find(w => w.textContent !== spoken)!)
+    expect(d.onWrong).toHaveBeenCalledTimes(1)
+    expect(d.celebrate).not.toHaveBeenCalled()
+  })
+
+  it('asks for every word when no count is given, or when the page is shorter than it', () => {
+    expect(play().asked).toHaveLength(9)
+    host.replaceChildren()
+    expect(play(40).asked).toHaveLength(9)
+  })
+})
