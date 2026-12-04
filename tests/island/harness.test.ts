@@ -45,7 +45,7 @@ describe('the stages that exist', () => {
      * are not in numeric order. */
     expect(STAGES.sums).toEqual([4, 1, 3, 5, 2, 6, 7])
     expect(STAGES.takingAway).toEqual([1, 2, 3])
-    expect(STAGES.reading).toEqual([3, 4, 1, 5, 6, 7, 8, 9, 10, 11])
+    expect(STAGES.reading).toEqual([3, 4, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
     expect(STAGES.building).toEqual([1])
   })
 
@@ -57,7 +57,7 @@ describe('the stages that exist', () => {
      * and a future rung means a new generator rather than a new number here.
      * Reading, by contrast, has acquired new generators (3–11) and a full ladder.
      */
-    expect(STAGES.reading).toHaveLength(10)
+    expect(STAGES.reading).toHaveLength(13)
     expect(STAGES.building).toHaveLength(1)
   })
 

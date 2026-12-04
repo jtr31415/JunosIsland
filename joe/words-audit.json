@@ -1544,6 +1544,598 @@
       "verdict": "yes",
       "replacement": "",
       "note": ""
+    },
+    {
+      "id": "12/rainbow",
+      "word": "rainbow",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/window",
+      "word": "window",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/yellow",
+      "word": "yellow",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/pillow",
+      "word": "pillow",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/flower",
+      "word": "flower",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/teacher",
+      "word": "teacher",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/seaside",
+      "word": "seaside",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/bedroom",
+      "word": "bedroom",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/football",
+      "word": "football",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/birthday",
+      "word": "birthday",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/sister",
+      "word": "sister",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/winter",
+      "word": "winter",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/summer",
+      "word": "summer",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/garden",
+      "word": "garden",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/farmer",
+      "word": "farmer",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/spider",
+      "word": "spider",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/tiger",
+      "word": "tiger",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/paper",
+      "word": "paper",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/river",
+      "word": "river",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/monster",
+      "word": "monster",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/dinner",
+      "word": "dinner",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/letter",
+      "word": "letter",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/thunder",
+      "word": "thunder",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "12/jumper",
+      "word": "jumper",
+      "rung": 12,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/elephant",
+      "word": "elephant",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/butterfly",
+      "word": "butterfly",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/dinosaur",
+      "word": "dinosaur",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/umbrella",
+      "word": "umbrella",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/banana",
+      "word": "banana",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/tomato",
+      "word": "tomato",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/potato",
+      "word": "potato",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/animal",
+      "word": "animal",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/hospital",
+      "word": "hospital",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/ladybird",
+      "word": "ladybird",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/crocodile",
+      "word": "crocodile",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/kangaroo",
+      "word": "kangaroo",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/octopus",
+      "word": "octopus",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/computer",
+      "word": "computer",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/holiday",
+      "word": "holiday",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/family",
+      "word": "family",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/yesterday",
+      "word": "yesterday",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/tomorrow",
+      "word": "tomorrow",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/strawberry",
+      "word": "strawberry",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/pineapple",
+      "word": "pineapple",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/adventure",
+      "word": "adventure",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/remember",
+      "word": "remember",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/fantastic",
+      "word": "fantastic",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "13/grandmother",
+      "word": "grandmother",
+      "rung": 13,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/knight",
+      "word": "knight",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/knee",
+      "word": "knee",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/knock",
+      "word": "knock",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/write",
+      "word": "write",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/wrong",
+      "word": "wrong",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/lamb",
+      "word": "lamb",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/thumb",
+      "word": "thumb",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/comb",
+      "word": "comb",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/city",
+      "word": "city",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/circle",
+      "word": "circle",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/pencil",
+      "word": "pencil",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/giant",
+      "word": "giant",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/magic",
+      "word": "magic",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/giraffe",
+      "word": "giraffe",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/castle",
+      "word": "castle",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/listen",
+      "word": "listen",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/whistle",
+      "word": "whistle",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/island",
+      "word": "island",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/phone",
+      "word": "phone",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/dolphin",
+      "word": "dolphin",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/photo",
+      "word": "photo",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/bridge",
+      "word": "bridge",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/hedge",
+      "word": "hedge",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/station",
+      "word": "station",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/picture",
+      "word": "picture",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
+    },
+    {
+      "id": "14/treasure",
+      "word": "treasure",
+      "rung": 14,
+      "verdict": "",
+      "replacement": "",
+      "note": ""
     }
   ]
 }

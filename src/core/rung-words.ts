@@ -14,4 +14,7 @@ export const RUNG_WORDS: Record<number, readonly string[]> = {
   9: ["cake", "bike", "home", "cube", "name", "ride", "tape", "size", "rope", "tune", "hope", "kite", "wave", "gate", "cave", "dive", "five", "hole", "mile", "nose"],
   10: ["rain", "play", "boat", "night", "green", "tree", "seed", "feet", "road", "coat", "soap", "snow", "slow", "high", "light", "sea", "leaf", "day"],
   11: ["sunset", "rabbit", "playground", "napkin", "magnet", "picnic", "rocket", "basket", "pumpkin", "insect", "helmet", "muffin", "tennis", "kitten", "mitten", "chicken"],
+  12: [],
+  13: [],
+  14: [],
 }

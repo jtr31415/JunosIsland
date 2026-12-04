@@ -17,7 +17,7 @@ import { alienWord } from '../alien'
 
 /* The ladder's length, mirrored rather than imported: `core/` may not depend on
    `island/`. `tests/island/reading-ladder.test.ts` pins the two together. */
-const STAGES_READING_LENGTH = 10
+const STAGES_READING_LENGTH = 13
 
 export interface ReadPick { w: MarkedWord; cls: WordClass }
 export interface ReadState { history: ReadPick[][]; idx: number }

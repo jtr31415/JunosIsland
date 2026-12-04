@@ -25,7 +25,7 @@ export interface WordGroup {
 
 /* Mirrors `STAGES.reading`. The page is plain browser code and cannot import
    from `src/island/`; `tests/tools/words-bench.test.ts` pins them together. */
-export const LADDER = [3, 4, 1, 5, 6, 7, 8, 9, 10, 11]
+export const LADDER = [3, 4, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
 /* Mirrors `STAGE_LABELS.reading` in `src/island/grownups.ts`, for the same
    reason `LADDER` mirrors `STAGES.reading`: this page cannot import from
@@ -41,6 +41,9 @@ export const LABELS: Record<number, string> = {
   9: 'split digraphs',
   10: 'other spellings',
   11: 'two-syllable words',
+  12: 'longer two-syllable words',
+  13: 'three-syllable words',
+  14: 'tricky spellings',
 }
 
 export function wordsBench(

@@ -42,6 +42,22 @@ import { dayKey } from '../platform/clock'
  * time, so it does not matter which of the two finishes loading first.
  */
 import { buildStageFor } from './deal'
+import { RUNG_WORDS } from '../core/rung-words'
+
+/**
+ * Does this rung have anything of its own to deal?
+ *
+ * Only reading rungs draw from an approved list, and id 1 is the original
+ * mixed page with its own generator. Every other reading id deals from
+ * `RUNG_WORDS`, and with none approved `generateRead` FALLS THROUGH to the id-1
+ * page — graceful for a page, but wrong as a promotion: she would be told she
+ * had climbed and be handed what she started on.
+ */
+export function isStocked(
+  words: Record<number, readonly string[]>, path: string, id: number,
+): boolean {
+  return path !== 'reading' || id === 1 || (words[id]?.length ?? 0) > 0
+}
 
 /** The paths a child can actually be dealt today. */
 export const LIVE_PATHS = ['sums', 'takingAway', 'reading', 'building'] as const
@@ -124,6 +140,14 @@ export const STAGES: Record<Path, readonly number[]> = {
    *   8. split digraphs           (9)  NEW
    *   9. alternative spellings    (10) NEW
    *  10. two-syllable             (11) NEW
+   *  11. longer two-syllable      (12) NEW, 4 Dec. Digraphs and long vowels.
+   *  12. three-syllable           (13) NEW, 4 Dec.
+   *  13. tricky spellings         (14) NEW, 4 Dec. Silent letters, soft c and g.
+   *
+   * 12–14 ARE DRAFTED AND UNAPPROVED as they land (Joe, 4 Dec: *"include more
+   * difficult words"*, then *"new harder word lists"*). An unstocked rung deals
+   * the starting page, so `nextStage` will not walk Auto onto one — see
+   * `isStocked`.
    *
    * ID 2 IS ABSENT ON PURPOSE. It is the alien-word generator, written and
    * unreachable; exposing it is a separate decision Joe has not taken.
@@ -132,7 +156,7 @@ export const STAGES: Record<Path, readonly number[]> = {
    * `STARTS_TICKED` is untouched, so the cadence never walks a child down onto
    * them — they exist for a grown-up who needs to go gentler than today's page.
    */
-  reading: [3, 4, 1, 5, 6, 7, 8, 9, 10, 11],
+  reading: [3, 4, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
   building: [1],
 }
 
@@ -848,6 +872,9 @@ export function createHarness(
     const ids = STAGES[path]
     const next = ids[ids.indexOf(top) + 1]
     if (next === undefined || statsFor(path, next)?.ticked) return null
+    // Auto never walks her onto a rung with no approved words: it would deal
+    // the starting page under a harder rung's name. A grown-up may still tick it.
+    if (!isStocked(RUNG_WORDS, path, next)) return null
     return next
   }
 

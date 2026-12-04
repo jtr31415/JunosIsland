@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { STAGES } from '../../src/island/harness'
+import { STAGES, isStocked } from '../../src/island/harness'
 import { STAGE_LABELS, stageLabel } from '../../src/island/grownups'
 
 describe('the reading ladder', () => {
@@ -9,8 +9,19 @@ describe('the reading ladder', () => {
     expect(STAGES.reading[2]).toBe(1)
   })
 
-  it('climbs from below the start to two-syllable', () => {
-    expect(STAGES.reading).toEqual([3, 4, 1, 5, 6, 7, 8, 9, 10, 11])
+  it('climbs from below the start to tricky spellings', () => {
+    expect(STAGES.reading).toEqual([3, 4, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+  })
+
+  it('will not let Auto climb onto a rung with no approved words', () => {
+    // An unstocked rung deals the starting page; promoting her onto it would
+    // call that progress. Only reading ids other than 1 draw from a list.
+    const words = { 11: ['sunset'], 12: [] }
+    expect(isStocked(words, 'reading', 11)).toBe(true)
+    expect(isStocked(words, 'reading', 12)).toBe(false)
+    expect(isStocked(words, 'reading', 13)).toBe(false)
+    expect(isStocked(words, 'reading', 1)).toBe(true)
+    expect(isStocked(words, 'sums', 7)).toBe(true)
   })
 
   it('never repeats a generator id', () => {

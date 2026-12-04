@@ -125,9 +125,9 @@ describe('PB-088: dealReading actually hands the rung through to the builder', (
   })
 
   it('drops the digraph tiles at the top of the ladder, and only there', () => {
-    /* id 11 is the last position on STAGES.reading, so letters-only; id 4 is
+    /* id 14 is the last position on STAGES.reading, so letters-only; id 4 is
        mid-ladder and keeps `sh` whole. */
-    const top = dealReading(stores(), deps(11, 'fish'), 'build', false)
+    const top = dealReading(stores(), deps(14, 'fish'), 'build', false)
     if (top.kind === 'build') {
       expect(top.item.segs).toEqual(['f', 'i', 's', 'h'])
       for (const tk of top.item.tray) expect(tk.length).toBe(1)

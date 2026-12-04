@@ -462,6 +462,9 @@ export const STAGE_LABELS: Record<Path, Record<number, string>> = {
     9: 'split digraphs',
     10: 'other spellings',
     11: 'two-syllable words',
+    12: 'longer two-syllable words',
+    13: 'three-syllable words',
+    14: 'tricky spellings',
   },
   building: { 1: 'building words' },
 }
