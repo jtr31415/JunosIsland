@@ -1,5 +1,29 @@
 # Manager handoff
 
+> ## 4 DECEMBER 2026 — READING RETUNED, SPECIAL GAPS CLOSED, ALL LOCAL
+>
+> Five commits, `657008e`..`d7d6dd8`, **not pushed**. `origin` is still at
+> `1a5d90a`; everything since 10 August is local. Six gates green at
+> **144 files / 6900 tests**.
+>
+> - **Reading.** Mix is 5 build : 1 find. Find page capped at 6. A found word
+>   stays on the page unmarked and live. Build pages lean to her top ticked
+>   rungs (square of position). Three new rungs, ids 12–14, with 74 words
+>   DRAFTED AND UNAPPROVED in `joe/words-audit.json` — invisible until Joe
+>   rules on them in the workbench and `npm run words:emit` is run. Auto will
+>   not promote onto an unstocked rung (`isStocked`).
+> - **Specials.** The glow, the arrival and the "Your gifts" page are built, so
+>   the "NOT built" list in the 10 August block below is OUT OF DATE — and the
+>   groves on it were already superseded by the two magic trees. Three wiring
+>   bugs fixed on the way: the save dropped her colour, and the panel was both
+>   missing after a hatch and present over a reading page.
+> - **OPEN, AND JOE'S.** He asked the same day that specials be earned by
+>   *"progressing on reading and maths, for quality/speed/consistency, not just
+>   grinding"*. Today they come every 18 tiles-or-animals, which is volume
+>   only. Not designed, not built; the questions were handed to him. Note the
+>   tension before building: `specialsDue` is derived and must only ever rise
+>   (§19), and a tier can fall.
+
 > ## 🏰 10 AUGUST 2026 — SPECIAL ITEMS ARE BUILT, LOCAL ONLY, UNSEEN
 >
 > `8caf8a6` and `2e4cf94`. **Not pushed** — Joe: *"local only dont push to
