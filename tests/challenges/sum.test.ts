@@ -504,3 +504,56 @@ describe('the operator, which is the glyph a beginner misreads', () => {
     expect(minus?.dataset['op']).toBe('sub')
   })
 })
+
+describe('mountSum on the keypad', () => {
+  const key = (root: HTMLElement, label: string): HTMLElement =>
+    [...root.querySelectorAll<HTMLElement>('.kpad .nchip')].find(c => c.textContent === label)!
+
+  it('shows twelve keys and no number track or digit row', () => {
+    mountSum(ADD, makeDeps(el).d, false, true)
+    expect(el.querySelectorAll('.kpad .nchip')).toHaveLength(12)
+    expect(el.querySelector('.tgrid')).toBeNull()
+    expect(el.querySelector('.drow')).toBeNull()
+  })
+
+  it('shows one ? however long the answer, so the length is not given away', () => {
+    mountSum({ a: 37, b: 5, op: 'add' }, makeDeps(el).d, false, true)
+    expect(ans(el)).toBe('?')
+  })
+
+  it('judges nothing until the tick, then wins on the right answer', () => {
+    const { d } = makeDeps(el)
+    mountSum(ADD, d, false, true)
+    tap(key(el, '1'))
+    expect(ans(el)).toBe('1')
+    expect(d.onWrong).not.toHaveBeenCalled()
+    tap(key(el, '2'))
+    expect(ans(el)).toBe('12')
+    expect(d.flyToScore).not.toHaveBeenCalled()
+    tap(key(el, '✓'))
+    expect(d.flyToScore).toHaveBeenCalledTimes(1)
+    expect(ans(el)).toBe('12')
+  })
+
+  it('rubs out a digit', () => {
+    mountSum(ADD, makeDeps(el).d, false, true)
+    tap(key(el, '1')); tap(key(el, '3')); tap(key(el, '⌫')); tap(key(el, '2'))
+    expect(ans(el)).toBe('12')
+  })
+
+  it('counts a wrong answer once and clears the display', () => {
+    const { d } = makeDeps(el)
+    mountSum(ADD, d, false, true)
+    tap(key(el, '1')); tap(key(el, '1')); tap(key(el, '✓'))
+    expect(d.onWrong).toHaveBeenCalledTimes(1)
+    expect(d.flyToScore).not.toHaveBeenCalled()
+    expect(ans(el)).toBe('?')
+  })
+
+  it('ignores the tick on an empty display', () => {
+    const { d } = makeDeps(el)
+    mountSum(ADD, d, false, true)
+    tap(key(el, '✓'))
+    expect(d.onWrong).not.toHaveBeenCalled()
+  })
+})

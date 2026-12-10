@@ -110,7 +110,7 @@ export interface Overlay {
    * argument — a flag raised as a separate call would be wiped by the mount's
    * own teardown microseconds later.
    */
-  openSum(item: SumItem, staged?: boolean, debut?: boolean): void
+  openSum(item: SumItem, staged?: boolean, debut?: boolean, keypad?: boolean): void
   close(): void
   /**
    * Raise or drop the split layout outside of a mount.
@@ -601,7 +601,7 @@ export function createOverlay(root: HTMLElement, host: OverlayHost): Overlay {
       handle = mountBuild(item, deps())
     },
 
-    openSum(item, staged = false, debut = false) {
+    openSum(item, staged = false, debut = false, keypad = false) {
       teardown()
       startPage('sum')
       earned = false
@@ -611,7 +611,7 @@ export function createOverlay(root: HTMLElement, host: OverlayHost): Overlay {
       // a button that does nothing is worse than no button.
       again.classList.add('hide')
       layer.classList.remove('hide')
-      handle = mountSum(item, deps(), debut)
+      handle = mountSum(item, deps(), debut, keypad)
     },
 
     /**

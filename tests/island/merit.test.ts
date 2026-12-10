@@ -8,6 +8,7 @@ import { settleGift, volumeWorth, meritScores } from '../../src/island/merit'
 import {
   specialsDue, giftPoints, rewardsToNext, specialProgress, siteSpecial, SPECIALS,
 } from '../../src/island/special'
+import { specialThreshold } from '../../src/island/special'
 import { createFlow } from '../../src/island/flow'
 import type { Flow, Pet } from '../../src/island/flow'
 import { balance } from '../../src/island/balance'
@@ -16,7 +17,7 @@ import { toSave, fromSave } from '../../src/island/save'
 import type { TileType } from '../../src/island/world/grid'
 
 const { first, every } = balance.special
-const dot = balance.special.merit?.dot ?? 3
+const dot = balance.special.merit?.dot ?? 1
 const grace = balance.special.grind?.grace ?? 9
 const floor = balance.special.grind?.floor ?? 0.34
 
@@ -136,8 +137,9 @@ describe('volume, and the floor that escalates', () => {
     expect(cost[0]).toBe(first)
     expect(cost[1]).toBeGreaterThan(every)
     expect(cost[2]).toBeGreaterThan(cost[1] as number)
-    // Capped: at the floor a special costs every / floor rewards and no more.
-    expect(cost[4]).toBeLessThanOrEqual(Math.ceil(every / floor))
+    // Capped: at the floor a special costs its gap / floor rewards and no more.
+    const gap = specialThreshold(5) - specialThreshold(4)
+    expect(cost[4]).toBeLessThanOrEqual(Math.ceil(gap / floor))
   })
 
   it('one filled dot brings a reward straight back to a full point', () => {

@@ -40,9 +40,17 @@ import type { ChallengeDeps, ChallengeHandle } from './mount'
  *   and it is the host that knows whether this is the debut (see `main.ts`'s
  *   deal site); this module is only told. Ignored on an addition, because
  *   there is nothing new about a plus.
+ * @param keypad Answer on a real keypad — 1-9, 0, rub out, tick — instead of
+ *   the number track or the digit row. Joe, 10 December 2026: *"for the maths
+ *   where she has all 20 numbers plus 0 to choose from, she just counts along
+ *   rather than doing the maths, so we should show a normal key pad now so she
+ *   starts getting the hang of carrying."* The HOST decides when (the island
+ *   asks for it on every rung that reaches past ten); this module still knows
+ *   nothing about ladders. Off by default, which is what the 2D game and its
+ *   parity gate get.
  */
 export function mountSum(
-  p: SumItem, deps: ChallengeDeps, debut = false,
+  p: SumItem, deps: ChallengeDeps, debut = false, keypad = false,
 ): ChallengeHandle {
   let roundTimer: ReturnType<typeof setTimeout> | null = null
   let torn = false
@@ -81,7 +89,15 @@ export function mountSum(
   let found = 0
 
   const A = pill(p.a, 'blue'), B = pill(p.b, 'blue')
-  const ANS = pill(bigAns ? '?'.repeat(digits.length) : '?', 'mystery')
+  /*
+   * ONE `?` ON THE KEYPAD, however long the answer. The digit row shows a `?`
+   * per column because it is checked a column at a time; the keypad is checked
+   * whole, and telling her "two digits" before she has worked it out gives
+   * away whether the sum crossed ten — which is the thing being practised.
+   */
+  const ANS = pill(bigAns && !keypad ? '?'.repeat(digits.length) : '?', 'mystery')
+  /** What she has keyed so far on the keypad. Never longer than three digits. */
+  let typed = ''
   /*
    * U+2212 MINUS SIGN, not a hyphen, and it pops the first time they meet it.
    *
@@ -373,7 +389,53 @@ export function mountSum(
     return c
   }
 
-  if (bigAns) {
+  /*
+   * THE KEYPAD. Nothing is judged until the tick: she keys the whole answer,
+   * can rub a digit out, and is right or wrong once. A wrong answer clears the
+   * display so the next try starts clean, and counts toward the same
+   * three-misses rescue the track uses.
+   */
+  const mkKey = (label: string, cls: string, aria: string, press: (c: HTMLElement) => void): HTMLElement => {
+    const c = document.createElement('span')
+    c.className = 'nchip dchip kkey ' + cls
+    c.textContent = label
+    c.setAttribute('role', 'button')
+    c.setAttribute('aria-label', aria)
+    c.addEventListener('pointerdown', e => {
+      e.stopPropagation()
+      if (dead()) return
+      press(c)
+    })
+    return c
+  }
+  const paintTyped = (): void => { ANS.textContent = typed === '' ? '?' : typed }
+
+  if (keypad) {
+    const kpad = document.createElement('div')
+    kpad.className = 'kpad'
+    const digitKey = (n: number): HTMLElement => mkKey(String(n), 'knum', String(n), () => {
+      if (typed.length >= 3) return
+      /* A leading nought is replaced rather than kept: "07" is not a number
+         she should be able to hand in, and "0" on its own still is. */
+      typed = typed === '0' ? String(n) : typed + String(n)
+      paintTyped()
+      deps.sfx.play('up')
+    })
+    for (let n = 1; n <= 9; n++) kpad.appendChild(digitKey(n))
+    kpad.appendChild(mkKey('\u232B', 'kback', 'rub out', () => {
+      typed = typed.slice(0, -1)
+      paintTyped()
+    }))
+    kpad.appendChild(digitKey(0))
+    kpad.appendChild(mkKey('\u2713', 'kok', 'that is my answer', c => {
+      if (typed === '') return
+      if (Number(typed) === answer) { winRound(c); return }
+      typed = ''
+      paintTyped()
+      missed(ANS)
+    }))
+    pad.append(kpad)
+  } else if (bigAns) {
     drow.className = 'drow'
     for (let n = 0; n <= 9; n++) drow.appendChild(mkDigit(n))
     pad.append(drow)

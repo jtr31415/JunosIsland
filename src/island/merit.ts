@@ -61,11 +61,11 @@ import type { Flow } from './flow'
 import type { Attainment } from './harness'
 import { LIVE_PATHS, STAGES } from './harness'
 import { stageReport } from './report'
-import { rewardsTaken } from './special'
+import { rewardsTaken, specialThreshold } from './special'
 import type { GiftState } from './special'
 
 const rules = (): { dot: number; grace: number; slope: number; floor: number } => ({
-  dot: balance.special.merit?.dot ?? 3,
+  dot: balance.special.merit?.dot ?? 1,
   grace: balance.special.grind?.grace ?? 9,
   slope: balance.special.grind?.slope ?? 0.2,
   floor: balance.special.grind?.floor ?? 0.34,
@@ -108,7 +108,7 @@ export function volumeWorth(sinceMerit: number): number {
  */
 export function settleGift(f: Flow, scores: Readonly<Record<string, number>>): Flow {
   const taken = rewardsTaken(f)
-  const { first, every } = balance.special
+  const { first } = balance.special
   const g = f.gift
 
   if (!g) {
@@ -127,8 +127,7 @@ export function settleGift(f: Flow, scores: Readonly<Record<string, number>>): F
      * `highs` starts at TODAY'S dots. What she had already mastered before the
      * meter existed is not paid out in a lump; merit counts from here.
      */
-    const standing = f.specials.length > 0
-      ? first + (f.specials.length - 1) * Math.max(1, every) : 0
+    const standing = f.specials.length > 0 ? specialThreshold(f.specials.length) : 0
     const start: GiftState = {
       points: Math.max(Math.min(taken, first - 1), standing),
       seenRewards: taken,

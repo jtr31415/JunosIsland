@@ -650,7 +650,7 @@ describe('the minus sign pops on debut — runA.md:236', () => {
     const main = read('../../src/island/main.ts')
     expect(main).toContain("const debut = dealtSum.path === 'takingAway'")
     expect(main).toContain('(attainment.takingAway.stages[1]?.attempts ?? 0) === 0')
-    expect(main).toContain('overlay.openSum(item, staged, debut)')
+    expect(main).toContain('overlay.openSum(item, staged, debut,')
   })
 })
 

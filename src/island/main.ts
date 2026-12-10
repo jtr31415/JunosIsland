@@ -86,7 +86,7 @@ import type { NeighbourMap } from '../core/neighbours'
 import type { ReadState } from '../core/generators/read'
 import type { BuildState } from '../core/generators/build'
 import type { SumState } from '../core/generators/sums'
-import { dealReading, dealSum } from './deal'
+import { dealReading, dealSum, keypadRung } from './deal'
 import { givenName } from './species/naming'
 
 /** Injected at build time by Vite (see vite.island.config.ts). */
@@ -1405,7 +1405,8 @@ async function boot(): Promise<void> {
       && (attainment.takingAway.stages[1]?.attempts ?? 0) === 0
     overlay.clearSay()
     const staged = stageFor('sum', state)
-    overlay.openSum(item, staged, debut)
+    overlay.openSum(item, staged, debut,
+      keypadRung(dealtSum.path === 'takingAway' ? 'sub' : 'add', dealtSum.stage))
   }
 
   /**
@@ -2422,6 +2423,25 @@ async function boot(): Promise<void> {
       card.append(name)
       card.setAttribute('aria-label',
         rung.state === 'later' ? 'a surprise for later' : rung.special.label)
+      /*
+       * THE ONE IN HER HAND IS A BUTTON. Joe, 10 December 2026: *"she seems to
+       * have won 2 specials and not placed them, but she doesnt seem to be able
+       * to do that later."* She could not: 'later' put the panel away until the
+       * NEXT special arrived or the game was reloaded, and nothing on screen
+       * brought it back. Tapping what she is holding picks it up again.
+       */
+      if (rung.state === 'yours') {
+        card.setAttribute('role', 'button')
+        card.tabIndex = 0
+        card.classList.add('gift-card-tap')
+        card.setAttribute('aria-label', `place ${rung.special.label}`)
+        card.onclick = () => {
+          sitingPaused = 0
+          proposed = null
+          closeGiftPage()
+          refresh()
+        }
+      }
       grid.append(card)
       if (painter) {
         void specials.portrait(painter, rung.special.id, rung.colour).then(url => {

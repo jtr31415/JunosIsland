@@ -144,6 +144,21 @@ export function dealReading(
  * an X flip a subtraction they did not fancy into an addition — which is the
  * exact skip this file exists to prevent.
  */
+/**
+ * Does this rung answer on the keypad rather than the number track?
+ *
+ * Joe, 10 December 2026: with all of 0-20 laid out to tap, Juno *"just counts
+ * along rather than doing the maths"*. Asked where a real keypad should take
+ * over, he chose the rungs that reach past ten. So the track stays where a
+ * number is still a quantity to be counted — adding within five (4) and within
+ * ten (1), taking away within ten (1) — and every other rung keys its answer.
+ *
+ * By RUNG and not by answer, so a rung never switches pad between one sum and
+ * the next: "anything to twenty" deals 9 - 4 as well as 17 - 8.
+ */
+export const keypadRung = (op: 'add' | 'sub', level: number): boolean =>
+  op === 'sub' ? level !== 1 : level !== 1 && level !== 4
+
 export function dealSum(
   s: SumState, rng: Rng, level: number, op: 'add' | 'sub', held: boolean,
 ): SumItem {

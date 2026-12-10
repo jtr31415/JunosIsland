@@ -1199,6 +1199,7 @@ body:has(.overlay:not(.hide)) .album-button { display: none; }
   background: rgba(35, 64, 79, .06);
 }
 .gift-card.yours, .gift-card.next { background: rgba(240, 166, 60, .2); }
+.gift-card-tap { cursor: pointer; box-shadow: 0 .2rem 0 rgba(35, 64, 79, .16); }
 .gift-card-pic {
   width: 100%;
   aspect-ratio: 1;

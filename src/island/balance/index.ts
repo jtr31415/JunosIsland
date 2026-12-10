@@ -206,6 +206,8 @@ export interface Balance {
    */
   special: {
     first: number; every: number
+    /** How much wider each gap is than the one before it, in points. Absent is 0. */
+    escalate?: number
     /** Points one newly filled quality dot is worth. See `merit.ts`. */
     merit?: { dot: number }
     /** How a reward's worth decays while nothing improves. See `merit.ts`. */

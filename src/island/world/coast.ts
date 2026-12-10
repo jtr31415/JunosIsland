@@ -461,6 +461,14 @@ const typesAroundVia = (at: (n: Axial) => TileType | undefined, a: Axial): EdgeK
  * neighbours must all still be drawable afterwards.
  */
 export function allows(island: Island, a: Axial, t: TileType): boolean {
+  return fits(island, a, t, true)
+}
+
+/**
+ * `allows`, with the rock rule optional — the one caller that turns it off is
+ * `lastResortWater` below, and nothing else should.
+ */
+function fits(island: Island, a: Axial, t: TileType, rockRule: boolean): boolean {
   /*
    * The candidate is applied as an OVERRIDE rather than by copying the map.
    *
@@ -490,8 +498,8 @@ export function allows(island: Island, a: Axial, t: TileType): boolean {
   const ta = at(a)
   for (const n of neighbours(a)) {
     const tn = at(n)
-    if (ta === 'rock' && tn === 'water') return false
-    if (ta === 'water' && tn === 'rock') return false
+    if (rockRule && ta === 'rock' && tn === 'water') return false
+    if (rockRule && ta === 'water' && tn === 'rock') return false
   }
   for (const c of [a, ...neighbours(a)]) {
     if (at(c) !== 'water') continue
@@ -512,7 +520,32 @@ export const canBeRock = (island: Island, a: Axial): boolean =>
  * `drawableAsWater` for the enumeration and for what it costs.
  */
 export const canBeWater = (island: Island, a: Axial): boolean =>
-  allows(island, a, 'water')
+  allows(island, a, 'water') || lastResortWater(island, a)
+
+/**
+ * WATER BESIDE A MOUNTAIN, where and only where nothing else fits.
+ *
+ * Joe, 10 December 2026, looking at two holes in Juno's island that showed no
+ * socket and could never be filled: grass would have given the pond beside
+ * each a fourth field, a mountain cannot touch that pond, and water was refused
+ * for one reason only — each hole also touched a mountain. Asked how a hex that
+ * nothing fits should be filled, he chose water beside the mountain.
+ *
+ * So the rock rule yields HERE AND NOWHERE ELSE: at a socket that admits
+ * neither grass nor water under the full rules, water is allowed if the rock
+ * rule is the only thing refusing it. Every coastline it touches is still
+ * drawable — a mountain presents a land edge like any field (`typesAround`),
+ * so the water cell carries its beach up to the mountain's foot — and wherever
+ * anything else fits, *"water cannot be placed next to a mountain tile"* still
+ * binds exactly as before.
+ *
+ * Rock is not asked about: grass is only ever refused for breaking a pond
+ * beside the socket, and a pond beside the socket already rules rock out.
+ */
+export function lastResortWater(island: Island, a: Axial): boolean {
+  return !allows(island, a, 'grass') && !allows(island, a, 'water')
+    && fits(island, a, 'water', false)
+}
 
 /** ...and may a field? Grass can break a pond it is placed next to. */
 export const canBeGrass = (island: Island, a: Axial): boolean =>
@@ -1312,7 +1345,8 @@ export function mayBuildAt(island: Island, a: Axial): boolean {
   const had = seen.get(ka)
   if (had !== undefined) return had
   const now = allows(island, a, 'grass')
-    || (allows(island, a, 'water') && keepsCorridor(island, a, 'water'))
+    || ((allows(island, a, 'water') || lastResortWater(island, a))
+      && keepsCorridor(island, a, 'water'))
   seen.set(ka, now)
   return now
 }

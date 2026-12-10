@@ -240,6 +240,19 @@ body.calm-colours .word.red { color: #1d5c2a; background: #e8f8dd; }
 }
 .nchip.dchip { background: var(--paper); color: var(--ink); }
 
+/*
+ * The KEYPAD: 1-9, then rub out, 0 and the tick, laid out as on a phone. Used
+ * on the rungs that reach past ten (`deal.ts: keypadRung`). The keys are
+ * bigger than a track chip because there are twelve of them, not twenty-one.
+ */
+.kpad { display: grid; grid-template-columns: repeat(3, auto); gap: .45rem; }
+.nchip.kkey {
+  width: clamp(2.6rem, 9vmin, 4rem);
+  font-size: clamp(1.1rem, 4vmin, 1.9rem);
+}
+.nchip.kok { background: var(--grass); color: #10340a; }
+.nchip.kback { color: rgba(35, 64, 79, .7); }
+
 .nchip {
   width: clamp(1.9rem, 5.2vmin, 3rem);
   aspect-ratio: 1;

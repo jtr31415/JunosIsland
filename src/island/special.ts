@@ -285,11 +285,37 @@ export const giftPoints = (f: Flow): number => f.gift ? f.gift.points : rewardsT
  * there is no such thing as being owed a sixteenth when fifteen exist.
  */
 export function specialsDue(f: Flow): number {
+  const points = giftPoints(f)
+  let n = 0
+  while (n < SPECIALS.length && points >= specialThreshold(n + 1)) n++
+  return n
+}
+
+/**
+ * The points at which the kth special is owed, counting from one.
+ *
+ * THE GAP WIDENS, since 10 December 2026. Joe, watching Juno earn three in a
+ * week: *"start escalating the special requirement in terms of points as
+ * well."* The first costs `first`; the second is `every` further on; and each
+ * gap after that is `escalate` wider than the one before it. With 10, 18 and 4
+ * that is 10, 28, 50, 76, 106 ... — eighteen points to the well, fifty-four
+ * from the Great Hall to the castle.
+ *
+ * ONE FUNCTION, read by everything that asks where a rung stands — how many are
+ * owed, where the next one is, where the bar starts, and what a standing
+ * special was worth on the first settle (`merit.ts`). `escalate` absent or
+ * zero is the flat ladder exactly as it was.
+ *
+ * >>> RETUNING ANY OF THE THREE NUMBERS MOVES EVERY THRESHOLD, including ones a
+ * >>> child has already passed. Brief §19: one she has been offered must not
+ * >>> stop being offered, so check a retune against the live save first. This
+ * >>> one was: Juno stood at 62 points with three owed, and the third is at 50.
+ */
+export function specialThreshold(k: number): number {
   const { first, every } = balance.special
-  const taken = giftPoints(f)
-  if (taken < first) return 0
-  const n = 1 + Math.floor((taken - first) / Math.max(1, every))
-  return Math.min(n, SPECIALS.length)
+  const step = Math.max(0, balance.special.escalate ?? 0)
+  const gaps = Math.max(0, k - 1)
+  return first + gaps * Math.max(1, every) + step * (gaps * (gaps - 1)) / 2
 }
 
 /** How many she is holding, unsited. Zero or more; never negative. */
@@ -307,8 +333,7 @@ export const specialsWaiting = (f: Flow): number =>
 export function nextSpecialAt(f: Flow): number | null {
   const due = specialsDue(f)
   if (due >= SPECIALS.length) return null
-  const { first, every } = balance.special
-  return due === 0 ? first : first + due * Math.max(1, every)
+  return specialThreshold(due + 1)
 }
 
 /**
@@ -340,8 +365,7 @@ export function specialProgress(f: Flow): number {
   const at = nextSpecialAt(f)
   if (at === null) return 1
   const due = specialsDue(f)
-  const { first, every } = balance.special
-  const from = due === 0 ? 0 : first + (due - 1) * Math.max(1, every)
+  const from = due === 0 ? 0 : specialThreshold(due)
   const span = Math.max(1, at - from)
   return Math.min(1, Math.max(0, (giftPoints(f) - from) / span))
 }

@@ -17,7 +17,7 @@ import {
   SPECIALS, specialById, rewardsTaken, specialsDue, specialsWaiting,
   nextSpecial, upcomingSpecials, canSiteSpecial, siteSpecial, siteableFor,
   specialProgress, rewardsToNext, nextSpecialAt,
-  specialAt, ladderView,
+  specialAt, ladderView, specialThreshold,
 } from '../../src/island/special'
 import { createFlow } from '../../src/island/flow'
 import type { Flow, Pet } from '../../src/island/flow'
@@ -27,6 +27,8 @@ import type { TileType } from '../../src/island/world/grid'
 import { toSave, fromSave } from '../../src/island/save'
 
 const { first, every } = balance.special
+/** The points at which the kth special is owed — the gaps widen, so not `first + every * (k - 1)`. */
+const T = specialThreshold
 
 /** An island of the given tiles, plus Fred's home rock at the origin. */
 function islandOf(tiles: Array<[string, TileType]>): Flow['island'] {
@@ -112,7 +114,7 @@ describe('when one is owed', () => {
   it('owes one more every `every` rewards after that', () => {
     expect(specialsDue(withRewards(first + every - 1))).toBe(1)
     expect(specialsDue(withRewards(first + every))).toBe(2)
-    expect(specialsDue(withRewards(first + every * 4))).toBe(5)
+    expect(specialsDue(withRewards(T(5)))).toBe(5)
   })
 
   it('never owes more than the ladder holds', () => {
@@ -129,13 +131,13 @@ describe('which one comes next', () => {
   it('is indexed by how many she has SITED, not by how many she is owed', () => {
     /* Three owed, none sited: she is still on the first rung. Hoarding must not
      * let her skip up the ladder — the order is Joe's and it is fixed. */
-    const f = withRewards(first + every * 2)
+    const f = withRewards(T(3))
     expect(specialsWaiting(f)).toBe(3)
     expect(nextSpecial(f)?.id).toBe(SPECIALS[0]?.id)
   })
 
   it('advances only when one is actually placed', () => {
-    const f = withRewards(first + every * 2)
+    const f = withRewards(T(3))
     const after = siteSpecial(f, { q: 1, r: 0 })
     expect(after.specials).toHaveLength(1)
     expect(nextSpecial(after)?.id).toBe(SPECIALS[1]?.id)
@@ -264,7 +266,7 @@ describe('brief §19 — what she has been given cannot be taken back', () => {
      * reward count, which is the thing §19 forbids happening rather than a case
      * this has to survive.
      */
-    const top = first + every * SPECIALS.length + 10
+    const top = T(SPECIALS.length) + 10
     for (const pets of [0, 3, 7]) {
       let owed = 0
       for (let tiles = 0; tiles <= top; tiles++) {
@@ -326,7 +328,7 @@ describe('the save round-trip', () => {
    * than being treated as having forfeited them.
    */
   it('reads a save written before this existed as owed, not as forfeited', () => {
-    const old = toSave(withRewards(first + every * 3), true) as unknown as Record<string, unknown>
+    const old = toSave(withRewards(T(4)), true) as unknown as Record<string, unknown>
     delete old['specials']
     const back = fromSave(old as never).flow
     expect(back.specials).toEqual([])
@@ -415,7 +417,7 @@ describe('progress toward the next one', () => {
    * panel follows when its sample is too small to report a tier.
    */
   it('says NOTHING rather than zero once the ladder is finished', () => {
-    const top = withRewards(first + every * (SPECIALS.length + 5))
+    const top = withRewards(T(SPECIALS.length) + 5)
     expect(nextSpecialAt(top)).toBeNull()
     expect(rewardsToNext(top)).toBeNull()
     expect(specialProgress(top)).toBe(1)
@@ -456,7 +458,7 @@ describe('the page of what is coming — ladderView', () => {
   })
 
   it('shows several as hers when she has let them stack up', () => {
-    const s = states(withRewards(first + every * 2))
+    const s = states(withRewards(T(3)))
     expect(s.slice(0, 5)).toEqual(['yours', 'yours', 'yours', 'next', 'later'])
   })
 
@@ -474,5 +476,30 @@ describe('the page of what is coming — ladderView', () => {
       expect(s.filter((x) => x === 'next')).toHaveLength(due >= SPECIALS.length ? 0 : 1)
       expect(s.filter((x) => x === 'yours')).toHaveLength(due)
     }
+  })
+})
+
+describe('the gap between specials widens', () => {
+  const step = balance.special.escalate ?? 0
+
+  it('each gap is `escalate` wider than the one before it', () => {
+    expect(T(1)).toBe(first)
+    expect(T(2) - T(1)).toBe(every)
+    for (let k = 2; k < SPECIALS.length; k++) {
+      expect((T(k + 1) - T(k)) - (T(k) - T(k - 1))).toBe(step)
+    }
+  })
+
+  it('owes the kth exactly at its threshold and not a point before', () => {
+    for (let k = 1; k <= SPECIALS.length; k++) {
+      expect(specialsDue(withRewards(T(k) - 1))).toBe(k - 1)
+      expect(specialsDue(withRewards(T(k)))).toBe(k)
+    }
+  })
+
+  it('leaves Juno, at 62 points on 10 December 2026, still owed her third', () => {
+    const juno = { ...withRewards(57), gift: { points: 62, seenRewards: 57, sinceMerit: 1, highs: {} } }
+    expect(specialsDue(juno)).toBe(3)
+    expect(nextSpecialAt(juno)).toBe(T(4))
   })
 })
