@@ -112,8 +112,16 @@ describe('createSpeaker', () => {
   it('cancels any current utterance before speaking', () => {
     // v0:749 — no beheading of the previous word
     const s = createSpeaker()
+    ;(window as any).speechSynthesis.speaking = true
     s.speak('one')
     expect((window as any).speechSynthesis.cancel).toHaveBeenCalled()
+  })
+
+  it('does not cancel an idle engine — on Android that can drop the new line', () => {
+    const s = createSpeaker()
+    s.speak('one')
+    expect((window as any).speechSynthesis.cancel).not.toHaveBeenCalled()
+    expect((window as any).speechSynthesis.speak).toHaveBeenCalledTimes(1)
   })
 
   it('announces the picked voice only once', () => {

@@ -71,7 +71,15 @@ export function createSpeaker(opts: SpeakerOptions = {}): Speaker {
       if (!voice) pick()
       if (!voice) return false
       try {
-        speechSynthesis.cancel()
+        /*
+         * CANCEL ONLY WHAT IS ACTUALLY SPEAKING. This was a bare cancel on
+         * every line (v0:749), and on Chrome for Android a cancel followed at
+         * once by a speak can drop the new line with no event at all. Joe,
+         * 10 December 2026: the friends' names were silent on a Galaxy Tab S7+
+         * while every other sound played. Nothing is lost by skipping it when
+         * the engine is idle — there is no previous word to behead.
+         */
+        if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel()
         const u = new SpeechSynthesisUtterance(txt)
         u.voice = voice
         u.lang = voice.lang
